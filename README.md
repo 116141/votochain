@@ -1,68 +1,35 @@
-# VotoChain — Protótipo Experimental de Votação Eletrónica Baseado em Blockchain (Uni-CV)
+# VotoChain v2.0 — Protótipo Experimental de Votação Eletrónica em Blockchain para Cabo Verde
 
-**Trabalho de Fim de Curso (TFC)**  
-**Título:** *VotoChain: Conceção e Prototipagem de um Sistema de Votação Eletrónica Baseado em Blockchain para Cabo Verde*  
-**Estudante:** Edmilson Gil De Carvalho Fernandes  
-**Orientador:** Prof. Dr. Celestino Lopes de Barros  
-**Instituição:** Universidade de Cabo Verde (Uni-CV) — Faculdade de Ciências e Tecnologia (FCT)
+Protótipo académico completo desenvolvido no âmbito do **Trabalho de Fim de Curso (TFC)** em Engenharia Informática e de Computadores na **Universidade de Cabo Verde (Uni-CV — FCT)**.
 
----
+> **Aviso Académico:** Todos os dados, listas, candidaturas e credenciais eleitorais presentes neste protótipo são **estritamente fictícios**, destinados exclusivamente à validação experimental da arquitetura de 5 camadas proposta na monografia.
 
-## Sobre o Protótipo
+## O que esta versão v2.0 implementa
 
-Este repositório contém o **protótipo mínimo experimental** desenvolvido em ambiente controlado (**Hardhat EVM + Solidity 0.8.20**) com dados estritamente fictícios, em resposta à **Opção B (Preferencial)** da avaliação metodológica DSR.
+1. **Conformidade com o Sistema Eleitoral de Cabo Verde (CRCV Arts. 95.º, 96.º, 100.º, 101.º e Código Eleitoral):**
+   - **3 Modalidades Eleitorais:**
+     - **Legislativas:** 72 deputados distribuídos pelos **13 círculos eleitorais oficiais** (10 nacionais = 66 deputados + 3 diáspora: África, América, Europa e Resto do Mundo = 6 deputados) com cálculo automático pelo **Método de d'Hondt**.
+     - **Presidenciais:** Círculo único (Nacional + Diáspora) com verificação de maioria absoluta (> 50% dos votos válidos / 2.ª volta).
+     - **Autárquicas:** Município da Praia (9 vereadores pelo Método de d'Hondt).
+   - **Separação Institucional On-Chain:** contas Ethereum independentes para **CNE**, **DGAPE**, **Relay Mix-Net** e **Comité de Guardiões**.
+2. **Arquitetura VotoChain de 5 Camadas:**
+   - **Camada 1 — Interface Web Acessível (WCAG 2.1):** skip-link de teclado, landmarks semânticos, controlos de alto contraste e escala de fonte, 4 portais dedicados (Eleitor, DGAPE, CNE & Guardiões, Auditoria E2E).
+   - **Camada 2 — Identidade e Elegibilidade (DGAPE):** credenciais anónimas por círculo eleitoral com proteção contra voto duplo via `nullifierHash`.
+   - **Camada 3 — Privacidade e Anonimato:** cifragem autenticada **AES-256-GCM** + **Rede de Mistura (Mix-Net) de 3 Relays** (Praia, Mindelo, Diáspora) com prova criptográfica registada on-chain + **Partilha de Segredos de Shamir (2-de-3 em GF(256))** entre CNE, Tribunal Constitucional e Sociedade Civil.
+   - **Camada 4 — Smart Contract (`VotoChainCore.sol`, Solidity 0.8.20):** máquina de estados formal de 7 estados, separação entre boletim cifrado (`bytes`) e compromisso (`bytes32`), aprovação on-chain do quórum 2-de-3 e reconciliação matemática obrigatória.
+   - **Camada 5 — Auditoria Pública E2E:** verificação individual (*Recorded-as-Cast*) via `eth_call` gratuito, reconciliação universal (*Tallied-as-Recorded*) e exportação da **Ata Eleitoral Digital em JSON**.
 
-### Funcionalidades Implementadas
-- **Contrato Inteligente (`contracts/VotoChainCore.sol`):**
-  - Ciclo de vida formal em 7 estados: `Criada → Configurada → Aberta → Pausada → Encerrada → EmApuramento → ResultadosPublicados`.
-  - Registo individual e em lote de credenciais elegíveis (`registarCredenciaisEmLote`).
-  - Controlo de unicidade por **credencial anónima única por eleição (`nullifierHash`)**, independente do endereço da carteira/relay emissora (`msg.sender`).
-  - Separação explícita entre **boletim cifrado (`bytes`, AES-256-GCM com IV + salt)** e **compromisso de integridade (`bytes32`, `keccak256`)**.
-  - Apuramento reconciliado (`soma == totalBoletinsRegistados`) com publicação de `hashEvidenciaApuramento`.
-  - Consultas gratuitas (`eth_call`) para auditoria pública independente.
-- **Plano Oficial de 15 Testes Automatizados (`test/VotoChainCT01_CT15.test.js`):**
-  - Cobre integralmente os cenários **`CT01` a `CT15`** (incluindo ensaio de carga com 100 credenciais/100 boletins, estatísticas de gas, latência mínima/mediana/média/P95, TPS e verificação estática WCAG 2.1).
-  - Gera relatório reprodutível em JSON (`resultados_CT01_CT15.json`).
-- **Aplicação Web Interativa (`server.js` + `frontend/index.html`):**
-  - **Portal do Eleitor:** fluxo acessível em 3 etapas (Identificação → Boletim → Confirmação com recibo sem revelar escolha).
-  - **Portal Administrativo (CNE / DGAPE):** controlo de pausa/retoma, encerramento e publicação reconciliada de resultados.
-  - **Portal de Auditoria Pública:** visualização de resultados, boletins cifrados *on-chain* e logs de transações + *gas*.
-
----
-
-## Requisitos e Instalação
-
-- **Node.js** v18+ (testado em `v22.22.3`)
-- **npm** v9+
+## Como executar localmente
 
 ```bash
-git clone https://github.com/116141/votochain.git
-cd votochain
 npm install
-```
-
----
-
-## Reprodução dos 15 Testes (`CT01`–`CT15`)
-
-```bash
-npx hardhat test test/VotoChainCT01_CT15.test.js
-```
-
-Os logs completos e métricas empíricas são gravados automaticamente em `resultados_CT01_CT15.json`.
-
----
-
-## Execução da Interface Web Interativa
-
-```bash
+npx hardhat test
 npx hardhat run server.js
 ```
 
-Abrir no navegador: **http://localhost:3000**  
-Credenciais experimentais pré-registadas: `CV-2026-001` até `CV-2026-005`.
+Abrir no navegador: **http://localhost:3000**
 
----
+## Suíte de Testes (18/18 Passing)
 
-## Aviso de Âmbito Académico
-Este protótipo destina-se exclusivamente a demonstração e avaliação académica em ambiente controlado com dados fictícios, **não constituindo** um sistema apto para eleições vinculativas reais.
+- `test/VotoChainCT01_CT15.test.js`: 14 testes cobrindo os 15 cenários oficiais (`CT01`–`CT15`) da monografia (segurança, unicidade, máquina de estados, ensaio de carga com 100 votos e verificação estática WCAG 2.1).
+- `test/VotoChainV2_CaboVerde.test.js`: validação dos 13 círculos / 72 deputados, Shamir 2-de-3 em GF(256), separação CNE vs DGAPE, quórum on-chain de guardiões, Mix-Net e Método de d'Hondt.
