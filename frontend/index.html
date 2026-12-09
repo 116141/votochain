@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VotoChain — Protótipo Experimental de Votação Eletrónica (Uni-CV)</title>
+  <style>
+    :root {
+      --navy: #0A2D6E;
+      --navy-dark: #071F4D;
+      --cyan: #0077B6;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #334155;
+      --border: #CBD5E1;
+      --error: #B91C1C;
+      --success: #047857;
+      --warn: #B45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a:focus, button:focus, input:focus {
+      outline: 3px solid #D97706;
+      outline-offset: 2px;
+    }
+    .skip-link { position: absolute; left: -9999px; }
+    .skip-link:focus {
+      left: 1rem; top: 1rem; background: var(--navy); color: #FFF; padding: 0.5rem 1rem; z-index: 100;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, #0E3F91 100%);
+      color: #FFFFFF;
+      padding: 1.25rem 2rem;
+    }
+    .header-inner {
+      max-width: 980px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    header p { margin: 0.2rem 0 0; font-size: 0.9rem; color: #E2E8F0; }
+    .badge-estado {
+      background: #047857; color: #FFFFFF; padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+    }
+    .badge-estado.pausada { background: var(--warn); }
+    .badge-estado.encerrada { background: #475569; }
+    main { max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; }
+    .tabs {
+      display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 0.7rem 1.2rem; border: 2px solid var(--navy); border-radius: 6px;
+      background: #FFFFFF; color: var(--navy); font-weight: 700; cursor: pointer; font-size: 0.95rem;
+    }
+    .tab-btn[aria-selected="true"] { background: var(--navy); color: #FFFFFF; }
+    .stepper {
+      display: flex; gap: 0.75rem; list-style: none; padding: 0; margin: 0 0 1.25rem;
+    }
+    .stepper li {
+      flex: 1; text-align: center; padding: 0.6rem; border-radius: 6px;
+      background: #E2E8F0; color: var(--text); font-weight: 600; font-size: 0.9rem;
+    }
+    .stepper li[aria-current="step"] { background: var(--navy); color: #FFFFFF; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 1.4rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem;
+    }
+    .kpi {
+      background: #FFFFFF; border: 1px solid var(--border); border-top: 4px solid var(--navy);
+      border-radius: 8px; padding: 1rem;
+    }
+    .kpi .num { font-size: 1.5rem; font-weight: 800; color: var(--navy); }
+    .kpi .lbl { font-size: 0.85rem; color: var(--muted); }
+    label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+    input[type="text"] {
+      width: 100%; padding: 0.7rem; border: 2px solid #64748B; border-radius: 6px;
+      font-size: 1rem; color: var(--text); background: #FFFFFF;
+    }
+    fieldset { border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+    legend { font-weight: 700; color: var(--navy); padding: 0 0.4rem; }
+    .option-row {
+      display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem;
+      border-radius: 6px; cursor: pointer;
+    }
+    .option-row:hover { background: #F1F5F9; }
+    .btn {
+      display: inline-block; padding: 0.7rem 1.3rem; border: none; border-radius: 6px;
+      background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-right: 0.5rem; margin-top: 0.5rem;
+    }
+    .btn:hover { background: var(--navy-dark); }
+    .btn-secondary { background: #334155; }
+    .btn-warn { background: var(--warn); }
+    .btn-danger { background: var(--error); }
+    .btn-success { background: var(--success); }
+    .status-error { color: var(--error); font-weight: 700; margin-top: 0.5rem; }
+    .status-ok { color: var(--success); font-weight: 700; margin-top: 0.5rem; }
+    .receipt {
+      background: #F1F5F9; border-left: 4px solid var(--success);
+      padding: 1rem; font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 0.6rem; text-align: left; }
+    th { background: #F1F5F9; color: var(--navy); }
+    .mono { font-family: Consolas, monospace; font-size: 0.8rem; }
+    .bar-bg { background: #E2E8F0; border-radius: 4px; height: 18px; overflow: hidden; }
+    .bar-fill { background: var(--cyan); height: 100%; transition: width 0.3s; }
+    footer { text-align: center; padding: 1.5rem; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link">Saltar para o conteúdo principal</a>
+
+  <header role="banner">
+    <div class="header-inner">
+      <div>
+        <h1>VotoChain — Protótipo Experimental Interativo (Uni-CV / FCT)</h1>
+        <p>Hardhat EVM (Solidity 0.8.20) • AES-256-GCM + NullifierHash • Dados Fictícios</p>
+      </div>
+      <span id="badge-estado" class="badge-estado">A ligar à EVM...</span>
+    </div>
+  </header>
+
+  <main id="conteudo-principal" role="main">
+    <div class="kpis" aria-label="Indicadores em tempo real da blockchain">
+      <div class="kpi"><div class="num" id="kpi-eleitores">--</div><div class="lbl">Credenciais Elegíveis</div></div>
+      <div class="kpi"><div class="num" id="kpi-boletins">--</div><div class="lbl">Boletins Cifrados On-Chain</div></div>
+      <div class="kpi"><div class="num" id="kpi-estado">--</div><div class="lbl">Estado do Contrato</div></div>
+      <div class="kpi"><div class="num mono" id="kpi-contrato" style="font-size:0.85rem;margin-top:0.4rem;">--</div><div class="lbl">Endereço VotoChainCore.sol</div></div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Portais do sistema VotoChain">
+      <button type="button" class="tab-btn" role="tab" aria-selected="true" id="tab-eleitor" onclick="mudarAba('eleitor')">1. Portal do Eleitor</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-admin" onclick="mudarAba('admin')">2. Portal Administrativo (CNE / DGAPE)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-auditoria" onclick="mudarAba('auditoria')">3. Portal de Auditoria Pública</button>
+    </div>
+
+    <!-- ================= PORTAL DO ELEITOR ================= -->
+    <div id="painel-eleitor">
+      <nav aria-label="Etapas do processo de votação">
+        <ol class="stepper">
+          <li id="step1-ind" aria-current="step">1. Identificação</li>
+          <li id="step2-ind">2. Boletim</li>
+          <li id="step3-ind">3. Confirmação</li>
+        </ol>
+      </nav>
+
+      <section id="sec-identificacao" class="card" aria-labelledby="titulo-id">
+        <h2 id="titulo-id">Etapa 1 — Credencial Eleitoral Experimental</h2>
+        <p>Credenciais de teste já registadas no caderno experimental: <code>CV-2026-001</code> até <code>CV-2026-005</code>. (Experimente votar duas vezes com a mesma para ver o bloqueio na EVM!)</p>
+        <label for="credencial-input">Código da Credencial Eleitoral</label>
+        <input id="credencial-input" name="credencial" type="text" autocomplete="off"
+               aria-describedby="credencial-ajuda" placeholder="Ex.: CV-2026-001" required />
+        <p id="credencial-ajuda">A credencial é convertida num identificador anónimo de uso único (<code>nullifierHash</code>), sem expor dados civis na blockchain.</p>
+        <div id="erro-id" class="status-error" role="alert" aria-live="assertive"></div>
+        <button type="button" class="btn" id="btn-continuar" onclick="avancarParaBoletim()">Continuar para o Boletim</button>
+      </section>
+
+      <section id="sec-boletim" class="card" aria-labelledby="titulo-boletim" hidden>
+        <h2 id="titulo-boletim">Etapa 2 — Seleção e Revisão da Escolha</h2>
+        <fieldset>
+          <legend>Escolha uma lista experimental (dados fictícios)</legend>
+          <label class="option-row">
+            <input type="radio" name="candidato" value="1" />
+            <span><strong>Lista A</strong> — Círculo Experimental Santiago (Praia)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="candidato" value="2" />
+            <span><strong>Lista B</strong> — Círculo Experimental São Vicente (Mindelo)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="candidato" value="3" />
+            <span><strong>Lista C</strong> — Círculo Experimental Sal (Espargos)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="candidato" value="4" />
+            <span><strong>Lista D</strong> — Círculo Experimental Fogo (São Filipe)</span>
+          </label>
+        </fieldset>
+        <div id="erro-boletim" class="status-error" role="alert" aria-live="assertive"></div>
+        <button type="button" class="btn btn-secondary" onclick="voltarIdentificacao()">Voltar</button>
+        <button type="button" class="btn" id="btn-confirmar" onclick="confirmarBoletim()">Cifrar (AES-256-GCM) e Submeter à Blockchain</button>
+      </section>
+
+      <section id="sec-confirmacao" class="card" aria-labelledby="titulo-conf" hidden>
+        <h2 id="titulo-conf">Etapa 3 — Confirmação de Inclusão (Sem Revelar a Escolha)</h2>
+        <p class="status-ok" role="status" aria-live="polite">Boletim cifrado e registado com sucesso na EVM (Hardhat)!</p>
+        <div class="receipt" id="recibo-box" aria-label="Recibo criptográfico de inclusão"></div>
+        <p>Este recibo prova a inclusão do boletim sem revelar em que lista votou.</p>
+        <button type="button" class="btn" onclick="novoVoto()">Simular Outro Eleitor</button>
+      </section>
+    </div>
+
+    <!-- ================= PORTAL ADMINISTRATIVO ================= -->
+    <div id="painel-admin" hidden>
+      <section class="card">
+        <h2>Controlo do Ciclo de Vida Formal da Eleição (CNE)</h2>
+        <p>Controle os estados da máquina formal: <code>Aberta → Pausada → Encerrada → EmApuramento → ResultadosPublicados</code>.</p>
+        <button type="button" class="btn btn-warn" onclick="acaoAdmin('pausar')">Pausar Eleição (CT13)</button>
+        <button type="button" class="btn" onclick="acaoAdmin('retomar')">Retomar Eleição (CT13)</button>
+        <button type="button" class="btn btn-danger" onclick="acaoAdmin('encerrar')">Encerrar Eleição (CT07)</button>
+        <button type="button" class="btn btn-success" onclick="acaoAdmin('apurar')">Decifrar e Publicar Resultados (CT10)</button>
+        <div id="msg-admin" class="status-ok" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>Registo de Nova Credencial no Caderno Experimental (DGAPE)</h2>
+        <p>Disponível enquanto a eleição estiver em <code>Criada</code> ou <code>Configurada</code> (ou em testes de lote).</p>
+        <label for="nova-cred-input">Nova Credencial Experimental</label>
+        <input id="nova-cred-input" type="text" placeholder="Ex.: CV-2026-006" />
+        <button type="button" class="btn" onclick="registarNovaCred()">Registar Credencial On-Chain</button>
+      </section>
+    </div>
+
+    <!-- ================= PORTAL DE AUDITORIA ================= -->
+    <div id="painel-auditoria" hidden>
+      <section class="card">
+        <h2>Resultados Apurados e Reconciliados (Após Encerramento)</h2>
+        <div id="resultados-box"></div>
+      </section>
+
+      <section class="card">
+        <h2>Boletins Cifrados Registados On-Chain (<code>eth_call</code> Gratuito)</h2>
+        <table>
+          <thead><tr><th>#</th><th>NullifierHash (Anónimo)</th><th>Compromisso (keccak256)</th><th>Tamanho</th></tr></thead>
+          <tbody id="tabela-boletins"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Registo de Transações e Consumo de Gas (EVM)</h2>
+        <table>
+          <thead><tr><th>Hora</th><th>Operação</th><th>Gas Consumido</th><th>Tx Hash</th></tr></thead>
+          <tbody id="tabela-logs"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <footer role="contentinfo">
+    VotoChain — Trabalho de Fim de Curso em Engenharia Informática e de Computadores (Universidade de Cabo Verde — FCT).
+  </footer>
+
+  <script>
+    function mudarAba(aba) {
+      ["eleitor", "admin", "auditoria"].forEach(id => {
+        document.getElementById("painel-" + id).hidden = (id !== aba);
+        document.getElementById("tab-" + id).setAttribute("aria-selected", id === aba ? "true" : "false");
+      });
+      atualizarEstado();
+    }
+
+    function avancarParaBoletim() {
+      const val = document.getElementById("credencial-input").value.trim();
+      const err = document.getElementById("erro-id");
+      if (val.length < 6) {
+        err.textContent = "Erro: introduza uma credencial experimental válida (mínimo 6 caracteres).";
+        return;
+      }
+      err.textContent = "";
+      document.getElementById("sec-identificacao").hidden = true;
+      document.getElementById("sec-boletim").hidden = false;
+      document.getElementById("step1-ind").removeAttribute("aria-current");
+      document.getElementById("step2-ind").setAttribute("aria-current", "step");
+    }
+
+    function voltarIdentificacao() {
+      document.getElementById("sec-boletim").hidden = true;
+      document.getElementById("sec-identificacao").hidden = false;
+      document.getElementById("step2-ind").removeAttribute("aria-current");
+      document.getElementById("step1-ind").setAttribute("aria-current", "step");
+    }
+
+    function novoVoto() {
+      document.getElementById("sec-confirmacao").hidden = true;
+      document.getElementById("sec-identificacao").hidden = false;
+      document.getElementById("step3-ind").removeAttribute("aria-current");
+      document.getElementById("step1-ind").setAttribute("aria-current", "step");
+      document.getElementById("erro-boletim").textContent = "";
+    }
+
+    async function confirmarBoletim() {
+      const sel = document.querySelector('input[name="candidato"]:checked');
+      const err = document.getElementById("erro-boletim");
+      if (!sel) {
+        err.textContent = "Erro: selecione uma lista antes de submeter o boletim.";
+        return;
+      }
+      err.textContent = "";
+      const credencial = document.getElementById("credencial-input").value.trim();
+      try {
+        const resp = await fetch("/api/votar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credencial, candidatoId: Number(sel.value) })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          err.textContent = "Rejeitado pela EVM: " + data.erro;
+          return;
+        }
+        document.getElementById("recibo-box").innerHTML =
+          `<strong>Compromisso (keccak256):</strong> ${data.compromissoHash}<br>` +
+          `<strong>NullifierHash:</strong> ${data.nullifierHash}<br>` +
+          `<strong>Tx Hash:</strong> ${data.txHash}<br>` +
+          `<strong>Gas Real Consumido:</strong> ${data.gasUsed.toLocaleString("pt-PT")} units (${data.latenciaMs} ms)`;
+        document.getElementById("sec-boletim").hidden = true;
+        document.getElementById("sec-confirmacao").hidden = false;
+        document.getElementById("step2-ind").removeAttribute("aria-current");
+        document.getElementById("step3-ind").setAttribute("aria-current", "step");
+        atualizarEstado();
+      } catch (e) {
+        err.textContent = "Erro de ligação ao servidor Hardhat local.";
+      }
+    }
+
+    async function acaoAdmin(acao) {
+      const msg = document.getElementById("msg-admin");
+      const resp = await fetch("/api/admin/acao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acao })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        msg.className = "status-error";
+        msg.textContent = "Rejeitado pela EVM: " + data.erro;
+      } else {
+        msg.className = "status-ok";
+        msg.textContent = `Ação '${acao}' executada com sucesso (${data.gasUsed.toLocaleString("pt-PT")} gas).`;
+        atualizarEstado();
+      }
+    }
+
+    async function registarNovaCred() {
+      const cred = document.getElementById("nova-cred-input").value.trim();
+      const msg = document.getElementById("msg-admin");
+      const resp = await fetch("/api/registar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credencial: cred })
+      });
+      const data = await resp.json();
+      msg.className = resp.ok ? "status-ok" : "status-error";
+      msg.textContent = resp.ok ? `Credencial registada (${data.gasUsed} gas).` : "Erro: " + data.erro;
+      atualizarEstado();
+    }
+
+    async function atualizarEstado() {
+      try {
+        const resp = await fetch("/api/estado");
+        const st = await resp.json();
+        document.getElementById("kpi-eleitores").textContent = st.totalEleitores;
+        document.getElementById("kpi-boletins").textContent = st.totalBoletins;
+        document.getElementById("kpi-estado").textContent = st.estado;
+        document.getElementById("kpi-contrato").textContent = st.contrato.slice(0, 12) + "..." + st.contrato.slice(-6);
+        const badge = document.getElementById("badge-estado");
+        badge.textContent = "Estado: " + st.estado;
+        badge.className = "badge-estado " + (st.estado === "Pausada" ? "pausada" : st.estado === "Encerrada" ? "encerrada" : "");
+
+        // Resultados
+        const rbox = document.getElementById("resultados-box");
+        if (st.estado !== "ResultadosPublicados") {
+          rbox.innerHTML = `<p><em>Resultados bloqueados para garantir equidade eleitoral (RNF16). Encerre e execute o apuramento no Portal Administrativo.</em></p>`;
+        } else {
+          const total = Math.max(1, st.totalBoletins);
+          rbox.innerHTML = st.candidatos.map(c => {
+            const pct = Math.round((c.totalVotos / total) * 100);
+            return `<div style="margin-bottom:0.75rem;">
+              <strong>${c.nome}</strong> (${c.circulo}): <strong>${c.totalVotos} votos</strong> (${pct}%)
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+          }).join("") + `<p class="mono">Evidência de Apuramento (on-chain): ${st.hashEvidenciaApuramento}</p>`;
+        }
+
+        // Boletins
+        document.getElementById("tabela-boletins").innerHTML = st.boletins.length
+          ? st.boletins.map(b => `<tr><td>${b.indice}</td><td class="mono">${b.nullifierHash.slice(0,18)}...</td><td class="mono">${b.compromissoHash.slice(0,18)}...</td><td>${b.tamanhoBytes} bytes</td></tr>`).join("")
+          : `<tr><td colspan="4">Nenhum boletim submetido ainda.</td></tr>`;
+
+        // Logs
+        document.getElementById("tabela-logs").innerHTML = st.logs.map(l =>
+          `<tr><td>${l.hora}</td><td>${l.acao}</td><td><strong>${l.gas.toLocaleString("pt-PT")}</strong></td><td class="mono">${l.txHash.slice(0,16)}...</td></tr>`
+        ).join("");
+      } catch (e) {}
+    }
+
+    atualizarEstado();
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+  "ambiente": {
+    "solidity": "0.8.20",
+    "evmTarget": "paris",
+    "nodeVersion": "v22.22.3",
+    "dataExecucao": "2026-12-09T11:58:25.224Z"
+  },
+  "gas": {
+    "deploy": 3087053,
+    "configurarCandidatos": 363924,
+    "registarCredencialIndividual": 72607,
+    "abrirEleicao": 31175,
+    "submeterBoletimUnico": 233326,
+    "encerrarEleicao": 31142,
+    "publicarResultados": 174048,
+    "registoLote100Total": 2527307,
+    "registoLote100PorEleitor": 25273,
+    "submeter100Min": 216166,
+    "submeter100Max": 233326,
+    "submeter100Media": 216388
+  },
+  "latenciaMs": {
+    "apuramento10Boletins": 514.79,
+    "submeter100Min": 5.49,
+    "submeter100Max": 196.03,
+    "submeter100Media": 18.12,
+    "submeter100Mediana": 11.19,
+    "submeter100P95": 49.99,
+    "throughputLocalTPS": 55.17
+  },
+  "testes": {
+    "CT01": "Passou",
+    "CT02": "Passou",
+    "CT03": "Passou",
+    "CT04": "Passou",
+    "CT05": "Passou",
+    "CT06": "Passou",
+    "CT07": "Passou",
+    "CT08": "Passou",
+    "CT09": "Passou",
+    "CT10": "Passou",
+    "CT11": "Passou",
+    "CT12": "Passou",
+    "CT13": "Passou",
+    "CT14": "Passou",
+    "CT15": "Passou (verificação estática técnica; testes com utilizadores reais mapeados para trabalho futuro)"
+  },
+  "wcagVerificacaoTecnica": {
+    "langAtributo": true,
+    "skipLinkTeclado": true,
+    "focoVisivelCSS": true,
+    "landmarksSemanticos": true,
+    "rotulosAssociados": true,
+    "mensagensErroAriaLive": true,
+    "contrastePrimarioAlto": true
+  },
+  "memoriaMB": 172.91
+}
