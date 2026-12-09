@@ -591,6 +591,29 @@
     <!-- ==================== PORTAL 4: AUDITORIA E2E ==================== -->
     <section id="portal-auditoria" class="hidden">
       <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+          <h2 style="margin:0;">Afluência em Tempo Real por Ilha e Diáspora (13 Círculos)</h2>
+          <span id="badgeSigiloTempoReal" class="pill pill-ok">Ao Vivo (3s) • Sigilo Intacto (RNF16)</span>
+        </div>
+        <p class="desc">Acompanhamento público da participação eleitoral em Cabo Verde (9 ilhas habitadas + 3 círculos da Diáspora) em tempo real, <strong>sem revelar a intenção de voto</strong> antes do encerramento das urnas.</p>
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi">
+            <div class="val" id="afluenciaGlobalPct">0%</div>
+            <div class="lbl" id="afluenciaGlobalTxt">Participação Global (0 / 0)</div>
+          </div>
+          <div class="kpi" style="border-top-color:#1D4ED8;">
+            <div class="val" id="afluenciaNacionalPct" style="color:#1D4ED8;">0%</div>
+            <div class="lbl" id="afluenciaNacionalTxt">Território Nacional — 10 Círculos (0 / 0)</div>
+          </div>
+          <div class="kpi" style="border-top-color:#B45309;">
+            <div class="val" id="afluenciaDiasporaPct" style="color:#B45309;">0%</div>
+            <div class="lbl" id="afluenciaDiasporaTxt">Diáspora — 3 Círculos (0 / 0)</div>
+          </div>
+        </div>
+        <div id="painelAfluenciaCirculos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px 18px;"></div>
+      </div>
+
+      <div class="card">
         <h2>Verificação Individual E2E (<em>Recorded-as-Cast</em>)</h2>
         <p class="desc">Qualquer cidadão ou observador (Art. 100.º CRCV) pode colar o seu <code>compromissoHash</code> ou <code>nullifierHash</code> para confirmar que o boletim está selado na blockchain sem revelar a sua escolha.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -1001,6 +1024,52 @@
 
       document.getElementById("btnApurarFinal").disabled = !(st.estado === "EmApuramento" && st.guardioes.quorumAtingido);
 
+      // Portal 4: Afluência em Tempo Real por Ilha e Diáspora (13 Círculos)
+      const totReg = st.totalEleitores || 0;
+      const totVot = st.totalBoletins || 0;
+      const pctGlobal = totReg > 0 ? ((totVot / totReg) * 100).toFixed(1) : "0.0";
+      document.getElementById("afluenciaGlobalPct").textContent = pctGlobal + "%";
+      document.getElementById("afluenciaGlobalTxt").textContent = `Participação Global (${totVot} / ${totReg})`;
+
+      const nacCircs = st.participacaoPorCirculo.filter(c => c.tipo === "Nacional");
+      const diaCircs = st.participacaoPorCirculo.filter(c => c.tipo === "Diáspora");
+      const nacReg = nacCircs.reduce((a, c) => a + c.registados, 0);
+      const nacVot = nacCircs.reduce((a, c) => a + c.votosRegistados, 0);
+      const diaReg = diaCircs.reduce((a, c) => a + c.registados, 0);
+      const diaVot = diaCircs.reduce((a, c) => a + c.votosRegistados, 0);
+
+      document.getElementById("afluenciaNacionalPct").textContent = (nacReg > 0 ? ((nacVot / nacReg) * 100).toFixed(1) : "0.0") + "%";
+      document.getElementById("afluenciaNacionalTxt").textContent = `Território Nacional — 10 Círculos (${nacVot} / ${nacReg})`;
+      document.getElementById("afluenciaDiasporaPct").textContent = (diaReg > 0 ? ((diaVot / diaReg) * 100).toFixed(1) : "0.0") + "%";
+      document.getElementById("afluenciaDiasporaTxt").textContent = `Diáspora — 3 Círculos (${diaVot} / ${diaReg})`;
+
+      const badgeSigilo = document.getElementById("badgeSigiloTempoReal");
+      if (st.estado === "ResultadosPublicados") {
+        badgeSigilo.textContent = "Eleição Encerrada • Resultados Oficiais Publicados";
+        badgeSigilo.style.background = "#DBEAFE";
+        badgeSigilo.style.color = "#1E40AF";
+      } else {
+        badgeSigilo.textContent = "Ao Vivo (3s) • Sigilo Intacto (RNF16)";
+        badgeSigilo.style.background = "#DCFCE7";
+        badgeSigilo.style.color = "#166534";
+      }
+
+      document.getElementById("painelAfluenciaCirculos").innerHTML = st.participacaoPorCirculo.map(c => {
+        const pct = c.registados > 0 ? Math.round((c.votosRegistados / c.registados) * 100) : 0;
+        const corBarra = c.tipo === "Diáspora" ? "#D97706" : "#003893";
+        return `
+          <div class="bar-wrap" style="margin-bottom:4px;">
+            <div class="bar-head" style="font-size:0.84rem;">
+              <span>${c.nome} <span class="pill ${c.tipo === "Diáspora" ? "pill-dia" : "pill-nac"}">${c.tipo}</span></span>
+              <span>${c.votosRegistados}/${c.registados} (${pct}%)</span>
+            </div>
+            <div class="bar-bg" style="height:14px;">
+              <div class="bar-fill" style="width:${pct}%;background:${corBarra};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
       // Portal 4: Resultados & d'Hondt
       const resBox = document.getElementById("painelResultadosOficiais");
       if (st.estado === "ResultadosPublicados" && st.resultadoDetalhado) {
@@ -1116,6 +1185,10 @@
     }
 
     carregarEstado();
+    // Atualização automática a cada 3s para acompanhar afluência em tempo real (ideal para demonstração em 2 ecrãs)
+    setInterval(() => {
+      if (!document.hidden) carregarEstado();
+    }, 3000);
   </script>
 </body>
 </html>
