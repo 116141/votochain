@@ -86,9 +86,19 @@
 
           <div id="msgEleitor" role="alert" aria-live="assertive"></div>
 
-          <div class="btn-row">
-            <button type="button" class="btn" id="btnVotar">Cifrar (AES-256-GCM) e Votar via Mix-Net</button>
-            <button type="button" class="btn btn-secondary" id="btnSimularLote">Simular Lote (9 Ilhas + Diáspora)</button>
+          <div id="confirmacaoVotoBox" class="confirm-box hidden" role="region" aria-label="Confirmação do Voto">
+            <p class="confirm-title">Confirme a sua escolha antes de enviar</p>
+            <p id="confirmacaoResumoTxt" class="confirm-resumo"></p>
+            <p class="hint-text">O seu voto será protegido automaticamente de forma secreta e anónima.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-success" id="btnConfirmarVoto">Confirmar Voto</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelarVoto">Voltar e Alterar</button>
+            </div>
+          </div>
+
+          <div class="btn-row" id="acoesVotarRow">
+            <button type="button" class="btn" id="btnVotar">Votar</button>
+            <button type="button" class="btn btn-secondary" id="btnSimularLote">Simular Votação (18 Eleitores)</button>
           </div>
 
           <div id="reciboEleitorBox" class="mono-box hidden" aria-live="polite"></div>
@@ -137,7 +147,7 @@
           <label for="novoCirculoSelect">Círculo Eleitoral de Cabo Verde (13 Círculos)</label>
           <select id="novoCirculoSelect"></select>
 
-          <button type="button" class="btn" id="btnRegistarDGAPE">Registar Credencial On-Chain (Conta DGAPE)</button>
+          <button type="button" class="btn" id="btnRegistarDGAPE">Registar Eleitor</button>
           <div id="msgDgape" aria-live="polite"></div>
           <p class="hint-text mt-12">
             Nota: O contrato inteligente bloqueia novos registos quando a eleição já está <strong>Aberta</strong> (regra de congelamento do caderno eleitoral).
@@ -203,7 +213,7 @@
 
         <div class="quorum-footer">
           <div id="statusQuorumTxt" class="fw-bold"></div>
-          <button type="button" class="btn btn-success" id="btnApurarFinal">Reconstruir Chave (Lagrange), Decifrar Urna &amp; Publicar Resultados</button>
+          <button type="button" class="btn btn-success" id="btnApurarFinal">Apurar e Publicar Resultados</button>
         </div>
         <div id="msgApuramento" aria-live="polite"></div>
       </div>
@@ -244,8 +254,8 @@
         <div class="verify-row">
           <label for="inputVerificarHash" class="sr-only">Hash do recibo para verificação</label>
           <input type="text" id="inputVerificarHash" placeholder="Cole o compromissoHash (0x...) ou nullifierHash (0x...)" />
-          <button type="button" class="btn" id="btnVerificarE2E">Verificar na Blockchain (eth_call Gratuito)</button>
-          <a class="btn btn-outline" href="/api/auditoria/ata" target="_blank">Descarregar Ata Eleitoral (JSON)</a>
+          <button type="button" class="btn" id="btnVerificarE2E">Verificar o Meu Recibo</button>
+          <a class="btn btn-outline" href="/api/auditoria/ata" target="_blank">Descarregar Ata Oficial</a>
         </div>
         <div id="resultadoVerificacaoE2E" class="mt-12" aria-live="polite"></div>
       </div>

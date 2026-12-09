@@ -313,6 +313,16 @@ legend { font-weight: 700; padding: 0 6px; color: var(--primary-dark); }
 .ballot-option input { width: 18px; height: 18px; accent-color: var(--primary); }
 .color-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
 
+.confirm-box {
+  background: #EFF6FF;
+  border: 2px solid var(--primary);
+  border-radius: 9px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+.confirm-title { margin: 0 0 6px; font-weight: 800; color: var(--primary-dark); font-size: 1rem; }
+.confirm-resumo { margin: 0 0 8px; font-size: 0.96rem; color: var(--text); }
+
 /* 5 Camadas e FSM */
 .layers-list { display: flex; flex-direction: column; gap: 8px; }
 .layer-box {

@@ -25,6 +25,30 @@ async function carregarEstado() {
   }
 }
 
+function abrirConfirmacaoVoto() {
+  const credencial = document.getElementById("credencial-input").value.trim();
+  const escolhido = document.querySelector('input[name="votoOpcao"]:checked');
+  const msgEl = document.getElementById("msgEleitor");
+  msgEl.innerHTML = "";
+
+  if (!credencial || !escolhido) {
+    msgEl.innerHTML = `<div class="msg-err">Indique a sua credencial e escolha uma opção no boletim.</div>`;
+    return;
+  }
+
+  const labelEl = escolhido.closest(".ballot-option");
+  const nomeOpcao = labelEl ? labelEl.querySelector("strong").textContent : `Opção #${escolhido.value}`;
+  document.getElementById("confirmacaoResumoTxt").innerHTML = `Eleitor: <strong>${credencial}</strong> &bull; Escolha: <strong>${nomeOpcao}</strong>`;
+  document.getElementById("confirmacaoVotoBox").classList.remove("hidden");
+  document.getElementById("acoesVotarRow").classList.add("hidden");
+  document.getElementById("btnConfirmarVoto").focus();
+}
+
+function cancelarConfirmacaoVoto() {
+  document.getElementById("confirmacaoVotoBox").classList.add("hidden");
+  document.getElementById("acoesVotarRow").classList.remove("hidden");
+}
+
 async function submeterVoto() {
   const credencial = document.getElementById("credencial-input").value.trim();
   const escolhido = document.querySelector('input[name="votoOpcao"]:checked');
@@ -33,26 +57,32 @@ async function submeterVoto() {
   msgEl.innerHTML = "";
 
   if (!credencial || !escolhido) {
-    msgEl.innerHTML = `<div class="msg-err">Indique uma credencial válida e selecione uma opção no boletim.</div>`;
+    msgEl.innerHTML = `<div class="msg-err">Indique a sua credencial e escolha uma opção no boletim.</div>`;
     return;
   }
 
+  const btnConf = document.getElementById("btnConfirmarVoto");
+  btnConf.disabled = true;
   try {
     const res = await api.votar(credencial, Number(escolhido.value));
-    msgEl.innerHTML = `<div class="msg-ok">Boletim cifrado (AES-256-GCM), encaminhado pela Mix-Net e selado na EVM!</div>`;
+    cancelarConfirmacaoVoto();
+    msgEl.innerHTML = `<div class="msg-ok">Voto confirmado e registado com sucesso de forma secreta e segura!</div>`;
     recBox.classList.remove("hidden");
     recBox.innerHTML = `
-      <strong>Recibo Não-Coercivo (Guarde para Auditoria E2E — não revela a sua escolha):</strong><br/>
+      <strong>O Seu Recibo de Votação (guarde para confirmar — não revela em quem votou):</strong><br/>
       <strong>Círculo Eleitoral:</strong> ${res.circulo} (${res.tipoCirculo})<br/>
       <strong>Compromisso (keccak256):</strong> ${res.compromissoHash}<br/>
       <strong>NullifierHash (Anónimo):</strong> ${res.nullifierHash}<br/>
       <strong>Tx Hash (EVM):</strong> ${res.txHash}<br/>
       <strong>Gas Real Consumido:</strong> ${res.gasUsed.toLocaleString("pt-PT")} gas (${res.latenciaMs} ms • ${res.tamanhoBytes} bytes)<br/>
-      <button type="button" class="btn btn-sm btn-outline mt-12" data-verify-hash="${res.compromissoHash}">Verificar este Recibo na Auditoria E2E</button>
+      <button type="button" class="btn btn-sm btn-outline mt-12" data-verify-hash="${res.compromissoHash}">Verificar o Meu Recibo</button>
     `;
     await carregarEstado();
   } catch (err) {
-    msgEl.innerHTML = `<div class="msg-err">Rejeitado pela EVM: ${err.message}</div>`;
+    cancelarConfirmacaoVoto();
+    msgEl.innerHTML = `<div class="msg-err">Voto recusado: ${err.message}</div>`;
+  } finally {
+    btnConf.disabled = false;
   }
 }
 
@@ -132,9 +162,14 @@ function bindEvents() {
   // Portal Eleitor
   document.getElementById("chipsCredenciais").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
-    if (chip && chip.dataset.cred) document.getElementById("credencial-input").value = chip.dataset.cred;
+    if (chip && chip.dataset.cred) {
+      document.getElementById("credencial-input").value = chip.dataset.cred;
+      cancelarConfirmacaoVoto();
+    }
   });
-  document.getElementById("btnVotar").addEventListener("click", submeterVoto);
+  document.getElementById("btnVotar").addEventListener("click", abrirConfirmacaoVoto);
+  document.getElementById("btnConfirmarVoto").addEventListener("click", submeterVoto);
+  document.getElementById("btnCancelarVoto").addEventListener("click", cancelarConfirmacaoVoto);
   document.getElementById("btnSimularLote").addEventListener("click", simularLote);
   document.getElementById("reciboEleitorBox").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-verify-hash]");
