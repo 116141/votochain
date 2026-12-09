@@ -496,8 +496,21 @@ async function executarApuramentoFinal() {
   const rec = await tx.wait();
   registarLog("CNE", "publicarResultados() — Reconciliado On-Chain", rec.gasUsed, rec.hash);
 
+  const totalInscritos = Number(await state.votoChain.totalEleitoresRegistados());
+  const abstencaoTotal = Math.max(0, totalInscritos - total);
+  const taxaParticipacao = totalInscritos > 0 ? Number(((total / totalInscritos) * 100).toFixed(2)) : 0;
+  const taxaAbstencao = totalInscritos > 0 ? Number(((abstencaoTotal / totalInscritos) * 100).toFixed(2)) : 0;
+  const votosBrancos = listasResumo.filter(l => l.sigla === "BRANCO").reduce((a, l) => a + l.votos, 0);
+  const votosValidos = Math.max(0, total - votosBrancos);
+
   state.resultadoDetalhado = {
+    totalInscritos,
     totalBoletins: total,
+    abstencaoTotal,
+    taxaParticipacao,
+    taxaAbstencao,
+    votosValidos,
+    votosBrancos,
     listasResumo,
     analiseEleitoral,
     evidenciaPayload,

@@ -142,6 +142,8 @@ function renderPortalCNE(st) {
         ${st.mixNet.rondas.map(r => `• ${r.relayNome}: ${r.totalBoletins} boletins embaralhados | Integridade: <strong>${r.integridadePreservada ? "OK" : "FALHA"}</strong>`).join("<br/>")}
       </div>
     `;
+  } else if (st.estado === "EmApuramento" && st.totalBoletins === 0) {
+    mixBox.innerHTML = `<p class="hint-text">A urna foi encerrada com <strong>0 boletins</strong>. Para testar a Mix-Net e o Método de d'Hondt com votos, troque a eleição no menu do topo (ou reinicie), vote / clique em <em>Simular Lote</em> no Portal 1 e só depois encerre.</p>`;
   } else {
     mixBox.innerHTML = `<p class="hint-text">Aguarda fase <code>EmApuramento</code> para embaralhar os ${st.totalBoletins} boletins cifrados nos 3 relays.</p>`;
   }
@@ -165,7 +167,9 @@ function renderPortalCNE(st) {
 
   document.getElementById("statusQuorumTxt").innerHTML = st.guardioes.quorumAtingido
     ? `<span class="msg-ok">Quórum Shamir (${st.guardioes.aprovacoes}/${st.guardioes.quorum}) ATINGIDO! Chave AES-256 pronta para reconstrução por Lagrange.</span>`
-    : `<span class="hint-text">Quórum Shamir: ${st.guardioes.aprovacoes} de ${st.guardioes.quorum} guardiões necessários (ative EmApuramento primeiro).</span>`;
+    : st.estado === "EmApuramento"
+      ? `<span class="hint-text">Quórum Shamir: ${st.guardioes.aprovacoes} de ${st.guardioes.quorum} guardiões submetidos — clique em <strong>Submeter Fragmento</strong> em pelo menos 2 guardiões acima.</span>`
+      : `<span class="hint-text">Quórum Shamir: ${st.guardioes.aprovacoes} de ${st.guardioes.quorum} guardiões necessários (ative EmApuramento primeiro).</span>`;
 
   document.getElementById("btnApurarFinal").disabled = !(st.estado === "EmApuramento" && st.guardioes.quorumAtingido);
 }
@@ -205,8 +209,11 @@ function renderPortalAuditoria(st) {
 function renderAfluenciaTempoReal(st) {
   const totReg = st.totalEleitores || 0;
   const totVot = st.totalBoletins || 0;
+  const totAbs = Math.max(0, totReg - totVot);
   document.getElementById("afluenciaGlobalPct").textContent = `${totReg > 0 ? ((totVot / totReg) * 100).toFixed(1) : "0.0"}%`;
   document.getElementById("afluenciaGlobalTxt").textContent = `Participação Global (${totVot} / ${totReg})`;
+  document.getElementById("abstencaoGlobalPct").textContent = `${totReg > 0 ? ((totAbs / totReg) * 100).toFixed(1) : "0.0"}%`;
+  document.getElementById("abstencaoGlobalTxt").textContent = `Abstenção (${totAbs} / ${totReg})`;
 
   const nac = st.participacaoPorCirculo.filter(c => c.tipo === "Nacional");
   const dia = st.participacaoPorCirculo.filter(c => c.tipo === "Diáspora");
@@ -249,6 +256,14 @@ function renderAfluenciaTempoReal(st) {
 }
 
 function renderResultadosOficiais(st) {
+  const tituloEl = document.getElementById("tituloResultadosOficiais");
+  if (tituloEl) {
+    tituloEl.textContent =
+      st.tipoEleicao === "presidenciais"
+        ? "Resultados Oficiais Apurados — Presidenciais (Maioria Absoluta)"
+        : "Resultados Oficiais Apurados & Método de d'Hondt";
+  }
+
   const resBox = document.getElementById("painelResultadosOficiais");
   if (st.estado !== "ResultadosPublicados" || !st.resultadoDetalhado) {
     resBox.innerHTML = `<p class="desc"><em>Resultados bloqueados até ao encerramento, embaralhamento Mix-Net e quórum Shamir 2-de-3 (RNF16 — Equidade Eleitoral).</em></p>`;
@@ -256,11 +271,36 @@ function renderResultadosOficiais(st) {
   }
 
   const rd = st.resultadoDetalhado;
+  const inscritos = rd.totalInscritos ?? st.totalEleitores ?? 0;
+  const abstencao = rd.abstencaoTotal ?? Math.max(0, inscritos - rd.totalBoletins);
+  const taxaPart = rd.taxaParticipacao ?? (inscritos > 0 ? ((rd.totalBoletins / inscritos) * 100).toFixed(2) : "0.00");
+  const taxaAbst = rd.taxaAbstencao ?? (inscritos > 0 ? ((abstencao / inscritos) * 100).toFixed(2) : "0.00");
+  const validos = rd.votosValidos ?? rd.totalBoletins;
+  const brancos = rd.votosBrancos ?? 0;
+
   let html = `
     <div class="mono-box mono-box-success">
       <strong class="msg-ok">RESULTADOS RECONCILIADOS ON-CHAIN (${rd.totalBoletins} boletins decifrados)</strong><br/>
       <strong>Método Aplicado:</strong> ${rd.analiseEleitoral.metodo}<br/>
       <strong>Hash de Evidência On-Chain:</strong> ${rd.hashEvidenciaOnChain}
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="val">${inscritos}</div>
+        <div class="lbl">Eleitores Inscritos (DGAPE)</div>
+      </div>
+      <div class="kpi kpi-nacional">
+        <div class="val">${taxaPart}%</div>
+        <div class="lbl">Participação (${rd.totalBoletins} votantes)</div>
+      </div>
+      <div class="kpi kpi-abstencao">
+        <div class="val">${taxaAbst}%</div>
+        <div class="lbl">Abstenção (${abstencao} não votantes)</div>
+      </div>
+      <div class="kpi">
+        <div class="val">${validos} / ${brancos}</div>
+        <div class="lbl">Votos Válidos / Em Branco</div>
+      </div>
     </div>
     <h3>Votação Global (Território Nacional + Diáspora)</h3>
     ${rd.listasResumo.map(l => `
@@ -316,7 +356,7 @@ function renderResultadosOficiais(st) {
       </div>
     `;
   } else if (st.tipoEleicao === "presidenciais") {
-    html += `<div class="mono-box"><strong>Veredito Presidencial (Código Eleitoral CV):</strong> ${rd.analiseEleitoral.resumo}</div>`;
+    html += `<div class="veredito-box"><strong>Veredito Presidencial (Código Eleitoral CV):</strong> ${rd.analiseEleitoral.resumo}</div>`;
   } else if (rd.analiseEleitoral.mandatosPorLista) {
     const distAut = Object.entries(rd.analiseEleitoral.mandatosPorLista)
       .filter(([, qtd]) => qtd > 0)
@@ -324,7 +364,7 @@ function renderResultadosOficiais(st) {
         const cand = st.candidatos.find(x => String(x.id) === String(lId));
         return `<strong>${cand ? cand.sigla : lId}</strong>: ${qtd} vereadores`;
       }).join(" • ");
-    html += `<div class="mono-box"><strong>Distribuição d'Hondt (9 Vereadores):</strong> ${distAut || "Sem mandatos"}</div>`;
+    html += `<div class="veredito-box"><strong>Distribuição d'Hondt (9 Vereadores):</strong> ${distAut || "Sem mandatos"}</div>`;
   }
 
   resBox.innerHTML = html;

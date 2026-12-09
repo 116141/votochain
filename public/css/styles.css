@@ -185,6 +185,8 @@ main {
 .kpi-nacional .val { color: #1D4ED8; }
 .kpi-diaspora { border-top-color: #B45309; }
 .kpi-diaspora .val { color: #B45309; }
+.kpi-abstencao { border-top-color: #DC2626; }
+.kpi-abstencao .val { color: #DC2626; }
 
 /* Navegação por Abas */
 .tabs {
@@ -365,6 +367,17 @@ legend { font-weight: 700; padding: 0 6px; color: var(--primary-dark); }
   margin: 10px 0;
 }
 .mono-box-success { border-left-color: var(--success); background: #ECFDF5; }
+.veredito-box {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 0.92rem;
+  word-break: normal;
+  overflow-wrap: break-word;
+  margin: 12px 0;
+}
 
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
