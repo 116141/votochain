@@ -1,14 +1,17 @@
 /**
  * Configuração Eleitoral de Cabo Verde — VotoChain v2.0
- * Baseado na Constituição da República de Cabo Verde e no Código Eleitoral:
- *  - 13 Círculos Eleitorais (10 nacionais = 66 deputados + 3 diáspora = 6 deputados; Total = 72)
- *  - 3 Tipos de Eleição: Legislativas, Presidenciais, Autárquicas
- *  - NOTA ACADÉMICA: Todas as listas, candidatos e credenciais são estritamente fictícios.
+ * Baseado em dados públicos oficiais da CNE / DGAPE (Eleições 2024–2026):
+ *  - Legislativas de 17 de maio de 2026 (416.096 inscritos, 72 deputados, 13 círculos)
+ *  - Presidenciais de 15 de novembro de 2026 (419.448 inscritos: 343.065 Nacional + 76.383 Diáspora)
+ *  - Autárquicas da Praia de 1 de dezembro de 2024 (91.946 inscritos)
+ *
+ * NOTA ACADÉMICA: As credenciais de eleitores e votos submetidos nesta bancada são
+ * estritamente fictícios para demonstração experimental (sem valor eleitoral vinculativo).
  */
 
 const CIRCULOS_CABO_VERDE = [
-  { id: 1, codigo: "SS", nome: "Santiago Sul", tipo: "Nacional", mandatos: 19, concelhos: "Praia, São Domingos, São Lourenço dos Órgãos" },
-  { id: 2, codigo: "SN", nome: "Santiago Norte", tipo: "Nacional", mandatos: 14, concelhos: "Santa Catarina, Santa Cruz, Tarrafal, São Miguel, São Salvador do Mundo, Ribeira Grande de Santiago" },
+  { id: 1, codigo: "SS", nome: "Santiago Sul", tipo: "Nacional", mandatos: 19, concelhos: "Praia, São Domingos, Ribeira Grande de Santiago" },
+  { id: 2, codigo: "SN", nome: "Santiago Norte", tipo: "Nacional", mandatos: 14, concelhos: "Santa Catarina, Santa Cruz, Tarrafal, São Miguel, São Lourenço dos Órgãos, São Salvador do Mundo" },
   { id: 3, codigo: "SV", nome: "São Vicente", tipo: "Nacional", mandatos: 10, concelhos: "São Vicente (Mindelo)" },
   { id: 4, codigo: "SA", nome: "Santo Antão", tipo: "Nacional", mandatos: 6, concelhos: "Ribeira Grande, Paul, Porto Novo" },
   { id: 5, codigo: "FG", nome: "Fogo", tipo: "Nacional", mandatos: 5, concelhos: "São Filipe, Mosteiros, Santa Catarina do Fogo" },
@@ -17,47 +20,55 @@ const CIRCULOS_CABO_VERDE = [
   { id: 8, codigo: "BV", nome: "Boa Vista", tipo: "Nacional", mandatos: 2, concelhos: "Boa Vista (Sal Rei)" },
   { id: 9, codigo: "MA", nome: "Maio", tipo: "Nacional", mandatos: 2, concelhos: "Maio (Porto Inglês)" },
   { id: 10, codigo: "BR", nome: "Brava", tipo: "Nacional", mandatos: 2, concelhos: "Brava (Nova Sintra)" },
-  { id: 11, codigo: "AFR", nome: "Diáspora — África", tipo: "Diáspora", mandatos: 2, concelhos: "Comunidades cabo-verdianas em África" },
-  { id: 12, codigo: "AME", nome: "Diáspora — América", tipo: "Diáspora", mandatos: 2, concelhos: "Comunidades cabo-verdianas nas Américas (EUA, Brasil, etc.)" },
+  { id: 11, codigo: "AFR", nome: "Diáspora — África", tipo: "Diáspora", mandatos: 2, concelhos: "Angola, São Tomé e Príncipe, Senegal e restantes países africanos" },
+  { id: 12, codigo: "AME", nome: "Diáspora — Américas", tipo: "Diáspora", mandatos: 2, concelhos: "Estados Unidos da América, Brasil e restantes países das Américas" },
   { id: 13, codigo: "EUR", nome: "Diáspora — Europa e Resto do Mundo", tipo: "Diáspora", mandatos: 2, concelhos: "Portugal, França, Luxemburgo, Países Baixos, Itália e Resto do Mundo" }
 ];
 
 const TIPOS_ELEICAO = {
   legislativas: {
-    id: 202601,
+    id: 20260517,
     chave: "legislativas",
-    titulo: "Eleições Legislativas Experimentais — Assembleia Nacional (72 Deputados)",
-    regra: "Representação proporcional segundo o Método de d'Hondt nos 13 círculos eleitorais (10 nacionais + 3 diáspora).",
+    titulo: "Eleições Legislativas 2026 (17 de maio) — Assembleia Nacional (72 Deputados)",
+    regra: "Dados públicos CNE: 416.096 eleitores inscritos • 13 círculos (10 nacionais = 66 dep. + 3 diáspora = 6 dep.) • Método de d'Hondt.",
+    pesosDemo: [0.47, 0.43, 0.055, 0.02, 0.01, 0.015],
     candidatos: [
-      { id: 1, sigla: "L-ATL", nome: "Lista Atlântico Democrático (Fictícia)", cor: "#1D4ED8", lema: "Desenvolvimento Marítimo e Digital" },
-      { id: 2, sigla: "L-ARC", nome: "Lista Arquipélago Unido (Fictícia)", cor: "#047857", lema: "Coesão Territorial das 9 Ilhas e Diáspora" },
-      { id: 3, sigla: "L-FUT", nome: "Lista Futuro Sustentável CV (Fictícia)", cor: "#B45309", lema: "Energia Limpa, Educação e Inovação" },
-      { id: 4, sigla: "L-CID", nome: "Movimento Cívico Independente (Fictício)", cor: "#6D28D9", lema: "Transparência e Participação Cidadã" },
-      { id: 5, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
+      { id: 1, sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 2, sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 3, sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 4, sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#7C3AED", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 5, sigla: "PP", nome: "Partido Popular", cor: "#DC2626", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 6, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
     ]
   },
   presidenciais: {
-    id: 202602,
+    id: 20261115,
     chave: "presidenciais",
-    titulo: "Eleições Presidenciais Experimentais — República de Cabo Verde",
-    regra: "Círculo único (Território Nacional + Diáspora). Eleição por maioria absoluta (> 50% dos votos válidos na 1.ª volta; caso contrário, 2.ª volta entre os 2 mais votados).",
+    titulo: "Eleições Presidenciais 2026 (15 de novembro) — República de Cabo Verde",
+    regra: "Dados públicos CNE: 419.448 inscritos (343.065 Nacional em 1.059 mesas + 76.383 Diáspora em 243 mesas) • Maioria absoluta (> 50%) ou 2.ª Volta.",
+    pesosDemo: [0.51, 0.34, 0.05, 0.04, 0.025, 0.02, 0.015],
     candidatos: [
-      { id: 1, sigla: "C1", nome: "Dra. Amélia Tavares (Candidatura Fictícia)", cor: "#1D4ED8", lema: "Unidade Nacional e Diplomacia da Diáspora" },
-      { id: 2, sigla: "C2", nome: "Eng. Baltazar Monteiro (Candidatura Fictícia)", cor: "#047857", lema: "Modernização do Estado e Economia Azul" },
-      { id: 3, sigla: "C3", nome: "Prof. Cesário Lopes (Candidatura Fictícia)", cor: "#B45309", lema: "Educação, Ciência e Coesão Social" },
-      { id: 4, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
+      { id: 1, sigla: "JMN", nome: "José Maria Neves (Apoiado pelo PAICV)", cor: "#CA8A04", lema: "Candidatura admitida pela CNE — Presidenciais CV 2026" },
+      { id: 2, sigla: "JR", nome: "Joana Rosa (Apoiada pelo MpD)", cor: "#047857", lema: "Candidatura admitida pela CNE — Presidenciais CV 2026" },
+      { id: 3, sigla: "GA", nome: "Gilson Alves (Independente)", cor: "#1D4ED8", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 4, sigla: "CP", nome: "Casimiro de Pina (Independente)", cor: "#7C3AED", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 5, sigla: "AT", nome: "Antero Tavares (Independente)", cor: "#0F766E", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 6, sigla: "LS", nome: "Loisito de Sousa (Independente)", cor: "#DC2626", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 7, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
     ]
   },
   autarquicas: {
-    id: 202603,
+    id: 20241201,
     chave: "autarquicas",
-    titulo: "Eleições Autárquicas Experimentais — Município da Praia",
-    regra: "Eleição dos órgãos municipais (Câmara Municipal e Assembleia Municipal) pelo Método de d'Hondt.",
+    titulo: "Eleições Autárquicas (Município da Praia) — Câmara e Assembleia Municipal",
+    regra: "Dados públicos CNE (Praia): 91.946 inscritos • 9 vereadores na Câmara Municipal • Método de d'Hondt.",
+    pesosDemo: [0.60, 0.35, 0.02, 0.015, 0.015],
     candidatos: [
-      { id: 1, sigla: "M-PRA", nome: "Coligação Praia Inovadora (Fictícia)", cor: "#1D4ED8", lema: "Mobilidade, Habitação e Serviços Digitais" },
-      { id: 2, sigla: "M-CID", nome: "Frente Cívica da Capital (Fictícia)", cor: "#047857", lema: "Bairros Sustentáveis e Juventude" },
-      { id: 3, sigla: "M-IND", nome: "Lista Independente Platô (Fictícia)", cor: "#B45309", lema: "Cultura, Empreendedorismo e Transparência" },
-      { id: 4, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
+      { id: 1, sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", lema: "Lista concorrente — Município da Praia" },
+      { id: 2, sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", lema: "Lista concorrente — Município da Praia" },
+      { id: 3, sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#7C3AED", lema: "Lista concorrente — Município da Praia" },
+      { id: 4, sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", lema: "Lista concorrente — Município da Praia" },
+      { id: 5, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
     ]
   }
 };
