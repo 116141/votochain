@@ -1,0 +1,214 @@
+/**
+ * Orquestração de Eventos, Acessibilidade e Estado — VotoChain v2.0 (Frontend ES6)
+ */
+
+import { api } from "./api.js";
+import { renderEstadoGlobal } from "./ui.js";
+
+let fontScale = 1;
+
+function abrirPortal(nome) {
+  document.querySelectorAll(".portal-section").forEach(sec => {
+    sec.classList.toggle("hidden", sec.id !== `portal-${nome}`);
+  });
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.portal === nome);
+  });
+}
+
+async function carregarEstado() {
+  try {
+    const estado = await api.obterEstado();
+    renderEstadoGlobal(estado);
+  } catch (err) {
+    console.error("Erro ao sincronizar estado:", err);
+  }
+}
+
+async function submeterVoto() {
+  const credencial = document.getElementById("credencial-input").value.trim();
+  const escolhido = document.querySelector('input[name="votoOpcao"]:checked');
+  const msgEl = document.getElementById("msgEleitor");
+  const recBox = document.getElementById("reciboEleitorBox");
+  msgEl.innerHTML = "";
+
+  if (!credencial || !escolhido) {
+    msgEl.innerHTML = `<div class="msg-err">Indique uma credencial válida e selecione uma opção no boletim.</div>`;
+    return;
+  }
+
+  try {
+    const res = await api.votar(credencial, Number(escolhido.value));
+    msgEl.innerHTML = `<div class="msg-ok">Boletim cifrado (AES-256-GCM), encaminhado pela Mix-Net e selado na EVM!</div>`;
+    recBox.classList.remove("hidden");
+    recBox.innerHTML = `
+      <strong>Recibo Não-Coercivo (Guarde para Auditoria E2E — não revela a sua escolha):</strong><br/>
+      <strong>Círculo Eleitoral:</strong> ${res.circulo} (${res.tipoCirculo})<br/>
+      <strong>Compromisso (keccak256):</strong> ${res.compromissoHash}<br/>
+      <strong>NullifierHash (Anónimo):</strong> ${res.nullifierHash}<br/>
+      <strong>Tx Hash (EVM):</strong> ${res.txHash}<br/>
+      <strong>Gas Real Consumido:</strong> ${res.gasUsed.toLocaleString("pt-PT")} gas (${res.latenciaMs} ms • ${res.tamanhoBytes} bytes)<br/>
+      <button type="button" class="btn btn-sm btn-outline mt-12" data-verify-hash="${res.compromissoHash}">Verificar este Recibo na Auditoria E2E</button>
+    `;
+    await carregarEstado();
+  } catch (err) {
+    msgEl.innerHTML = `<div class="msg-err">Rejeitado pela EVM: ${err.message}</div>`;
+  }
+}
+
+async function simularLote() {
+  const msgEl = document.getElementById("msgEleitor");
+  const btn = document.getElementById("btnSimularLote");
+  btn.disabled = true;
+  msgEl.innerHTML = `<div class="fw-bold">A simular votos cifrados nas 9 ilhas e 3 círculos da Diáspora...</div>`;
+  try {
+    const res = await api.simularLote();
+    msgEl.innerHTML = `<div class="msg-ok">${res.submetidos} boletins cifrados submetidos via Mix-Net (média: ${res.gasMedio.toLocaleString("pt-PT")} gas/voto).</div>`;
+    renderEstadoGlobal(res.estado);
+  } catch (err) {
+    msgEl.innerHTML = `<div class="msg-err">${err.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function verificarReciboE2E() {
+  const hash = document.getElementById("inputVerificarHash").value.trim();
+  const box = document.getElementById("resultadoVerificacaoE2E");
+  box.innerHTML = "";
+  try {
+    const res = await api.verificarRecibo(hash);
+    if (!res.encontrado) {
+      box.innerHTML = `<div class="msg-err">${res.mensagem}</div>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="mono-box mono-box-success">
+        <strong class="msg-ok">VALIDAÇÃO E2E CONFIRMADA (Recorded-as-Cast)</strong><br/>
+        <strong>Posição na Urna:</strong> Boletim #${res.indice} • <strong>Círculo:</strong> ${res.circuloNome}<br/>
+        <strong>Compromisso On-Chain:</strong> ${res.compromissoHash}<br/>
+        <strong>Hash Recalculado (keccak256):</strong> ${res.hashRecalculado}<br/>
+        <strong>Integridade Criptográfica:</strong> ${res.integridadeValida ? "ÍNTEGRO (100% coincidente)" : "ADULTERADO"}<br/>
+        <em>${res.notaSigilo}</em>
+      </div>
+    `;
+  } catch (err) {
+    box.innerHTML = `<div class="msg-err">${err.message}</div>`;
+  }
+}
+
+function bindEvents() {
+  // Acessibilidade WCAG 2.1
+  document.getElementById("btnFonteMenos").addEventListener("click", () => {
+    fontScale = Math.max(0.85, Number((fontScale - 0.1).toFixed(2)));
+    document.documentElement.style.setProperty("--font-scale", fontScale);
+  });
+  document.getElementById("btnFonteMais").addEventListener("click", () => {
+    fontScale = Math.min(1.35, Number((fontScale + 0.1).toFixed(2)));
+    document.documentElement.style.setProperty("--font-scale", fontScale);
+  });
+  document.getElementById("btnContraste").addEventListener("click", () => {
+    document.body.classList.toggle("high-contrast");
+  });
+
+  // Troca de modalidade eleitoral
+  document.getElementById("seletorTipoEleicao").addEventListener("change", async (e) => {
+    try {
+      const res = await api.reiniciarEleicao(e.target.value);
+      document.getElementById("reciboEleitorBox").classList.add("hidden");
+      ["msgEleitor", "msgCne", "msgApuramento", "msgDgape"].forEach(id => (document.getElementById(id).innerHTML = ""));
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      alert("Erro ao trocar eleição: " + err.message);
+    }
+  });
+
+  // Navegação por abas
+  document.querySelector(".tabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".tab-btn");
+    if (btn && btn.dataset.portal) abrirPortal(btn.dataset.portal);
+  });
+
+  // Portal Eleitor
+  document.getElementById("chipsCredenciais").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (chip && chip.dataset.cred) document.getElementById("credencial-input").value = chip.dataset.cred;
+  });
+  document.getElementById("btnVotar").addEventListener("click", submeterVoto);
+  document.getElementById("btnSimularLote").addEventListener("click", simularLote);
+  document.getElementById("reciboEleitorBox").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-verify-hash]");
+    if (btn) {
+      document.getElementById("inputVerificarHash").value = btn.dataset.verifyHash;
+      abrirPortal("auditoria");
+      verificarReciboE2E();
+    }
+  });
+
+  // Portal DGAPE
+  document.getElementById("btnRegistarDGAPE").addEventListener("click", async () => {
+    const cred = document.getElementById("novaCredInput").value.trim();
+    const circId = Number(document.getElementById("novoCirculoSelect").value);
+    const msg = document.getElementById("msgDgape");
+    msg.innerHTML = "";
+    try {
+      const res = await api.registarDGAPE(cred, circId);
+      msg.innerHTML = `<div class="msg-ok">Credencial registada pela conta DGAPE (${res.gasUsed.toLocaleString("pt-PT")} gas).</div>`;
+      document.getElementById("novaCredInput").value = "";
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">Bloqueado pela EVM: ${err.message}</div>`;
+    }
+  });
+
+  // Portal CNE (delegação de ações)
+  document.getElementById("portal-cne").addEventListener("click", async (e) => {
+    const btnAcao = e.target.closest("[data-cne-acao]");
+    if (btnAcao) {
+      const msg = document.getElementById("msgCne");
+      msg.innerHTML = "";
+      try {
+        const res = await api.acaoCNE(btnAcao.dataset.cneAcao);
+        msg.innerHTML = `<div class="msg-ok">Ação '${btnAcao.dataset.cneAcao}' confirmada na EVM (${res.gasUsed.toLocaleString("pt-PT")} gas).</div>`;
+        renderEstadoGlobal(res.estado);
+      } catch (err) {
+        msg.innerHTML = `<div class="msg-err">Erro CNE: ${err.message}</div>`;
+      }
+      return;
+    }
+
+    const btnGuardiao = e.target.closest("[data-guardiao-id]");
+    if (btnGuardiao) {
+      const msg = document.getElementById("msgApuramento");
+      msg.innerHTML = "";
+      try {
+        const res = await api.aprovarGuardiao(Number(btnGuardiao.dataset.guardiaoId));
+        msg.innerHTML = `<div class="msg-ok">Fragmento Shamir #${btnGuardiao.dataset.guardiaoId} submetido on-chain (${res.gasUsed.toLocaleString("pt-PT")} gas).</div>`;
+        renderEstadoGlobal(res.estado);
+      } catch (err) {
+        msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+      }
+    }
+  });
+
+  document.getElementById("btnApurarFinal").addEventListener("click", async () => {
+    const msg = document.getElementById("msgApuramento");
+    msg.innerHTML = "";
+    try {
+      const res = await api.apurarFinal();
+      msg.innerHTML = `<div class="msg-ok">Chave AES-256 reconstruída por Lagrange, urna decifrada e resultados publicados na EVM (${res.gasUsed.toLocaleString("pt-PT")} gas)!</div>`;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
+
+  // Portal Auditoria E2E
+  document.getElementById("btnVerificarE2E").addEventListener("click", verificarReciboE2E);
+}
+
+bindEvents();
+carregarEstado();
+setInterval(() => {
+  if (!document.hidden) carregarEstado();
+}, 3000);

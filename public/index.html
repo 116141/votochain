@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VotoChain v2.0 — Protótipo Modular de 5 Camadas (Cabo Verde / Uni-CV)</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link">Saltar para o conteúdo principal</a>
+
+  <div class="academic-bar" role="region" aria-label="Aviso Académico e Acessibilidade">
+    <div>
+      <strong>Protótipo Académico Uni-CV / FCT</strong> — Dados estritamente fictícios (não substitui ato eleitoral vinculativo). Baseado na CRCV (Arts. 95.º, 96.º, 100.º, 101.º) e Código Eleitoral de Cabo Verde.
+    </div>
+    <div class="a11y-controls">
+      <span>WCAG 2.1:</span>
+      <button type="button" class="a11y-btn" id="btnFonteMenos" aria-label="Reduzir tamanho do texto">A-</button>
+      <button type="button" class="a11y-btn" id="btnFonteMais" aria-label="Aumentar tamanho do texto">A+</button>
+      <button type="button" class="a11y-btn" id="btnContraste" aria-label="Alternar modo de alto contraste">Alto Contraste</button>
+    </div>
+  </div>
+
+  <header role="banner">
+    <div class="header-inner">
+      <div>
+        <h1>VotoChain v2.0 — Sistema de Votação Eletrónica em Blockchain para Cabo Verde</h1>
+        <p id="subtituloEleicao">A carregar contrato VotoChainCore.sol na Hardhat EVM...</p>
+      </div>
+      <div class="header-right">
+        <label for="seletorTipoEleicao" class="sr-only">Tipo de Eleição</label>
+        <select id="seletorTipoEleicao" class="election-select">
+          <option value="legislativas">Legislativas (72 Dep. • 13 Círculos • d'Hondt)</option>
+          <option value="presidenciais">Presidenciais (Maioria Absoluta / 2.ª Volta)</option>
+          <option value="autarquicas">Autárquicas (Município da Praia • 9 Vereadores)</option>
+        </select>
+        <span id="badgeEstado" class="badge-estado">A ligar...</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo-principal" role="main">
+    <section class="kpi-grid" aria-label="Indicadores em Tempo Real da Blockchain">
+      <div class="kpi">
+        <div class="val" id="kpiEleitores">0</div>
+        <div class="lbl">Eleitores Registados (DGAPE — 13 Círculos)</div>
+      </div>
+      <div class="kpi">
+        <div class="val" id="kpiBoletins">0</div>
+        <div class="lbl">Boletins Cifrados On-Chain (AES-256-GCM)</div>
+      </div>
+      <div class="kpi">
+        <div class="val" id="kpiGuardioes">0 / 2</div>
+        <div class="lbl">Quórum Shamir (Comité de Guardiões)</div>
+      </div>
+      <div class="kpi">
+        <div class="val kpi-mono" id="kpiContrato">0x...</div>
+        <div class="lbl">Contrato VotoChainCore.sol (EVM Hardhat)</div>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Portais Institucionais VotoChain">
+      <button type="button" class="tab-btn active" role="tab" data-portal="eleitor">1. Portal do Eleitor (9 Ilhas + Diáspora)</button>
+      <button type="button" class="tab-btn" role="tab" data-portal="dgape">2. Portal DGAPE (Recenseamento • Art. 95.º)</button>
+      <button type="button" class="tab-btn" role="tab" data-portal="cne">3. Portal CNE &amp; Guardiões (Mix-Net + Shamir 2-de-3)</button>
+      <button type="button" class="tab-btn" role="tab" data-portal="auditoria">4. Auditoria Pública E2E &amp; Resultados (d'Hondt)</button>
+    </nav>
+
+    <!-- PORTAL 1: ELEITOR -->
+    <section id="portal-eleitor" class="portal-section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Cabine de Voto Eletrónica (Art. 101.º CRCV)</h2>
+          <p class="desc" id="regraEleicaoTexto">Selecione uma credencial experimental do caderno da DGAPE, escolha a sua lista e submeta o boletim cifrado via Mix-Net.</p>
+
+          <label for="credencial-input">Credencial Eleitoral Experimental (SNIAC / DGAPE)</label>
+          <input type="text" id="credencial-input" value="CV-SS-001" placeholder="Ex.: CV-SS-001, CV-SV-001, CV-EUR-001" />
+
+          <p class="hint-text"><strong>Atalhos rápidos por Círculo Eleitoral</strong> (clique para preencher):</p>
+          <div class="chip-wrap" id="chipsCredenciais"></div>
+
+          <fieldset>
+            <legend>Boletim de Voto (Dados Fictícios)</legend>
+            <div id="listaOpcoesBoletim" role="radiogroup" aria-label="Opções do boletim de voto"></div>
+          </fieldset>
+
+          <div id="msgEleitor" role="alert" aria-live="assertive"></div>
+
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnVotar">Cifrar (AES-256-GCM) e Votar via Mix-Net</button>
+            <button type="button" class="btn btn-secondary" id="btnSimularLote">Simular Lote (9 Ilhas + Diáspora)</button>
+          </div>
+
+          <div id="reciboEleitorBox" class="mono-box hidden" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>Fluxo Vivo da Arquitetura de 5 Camadas</h2>
+          <p class="desc">Acompanhe em tempo real como cada voto percorre as 5 camadas do modelo VotoChain garantindo unicidade sem comprometer o sigilo.</p>
+          <div class="layers-list">
+            <div class="layer-box">
+              <div class="layer-title">Camada 1 — Interface Acessível (WCAG 2.1)</div>
+              <div>Cabine web modular sem armazenamento local da escolha do cidadão.</div>
+            </div>
+            <div class="layer-box">
+              <div class="layer-title">Camada 2 — Identidade e Elegibilidade (DGAPE / SNIAC)</div>
+              <div>Credencial convertida em <code>credencialHash</code> + <code>nullifierHash</code> único por eleição.</div>
+            </div>
+            <div class="layer-box">
+              <div class="layer-title">Camada 3 — Privacidade (AES-256-GCM + Mix-Net 3 Relays)</div>
+              <div>Cifragem autenticada + encaminhamento Praia &rarr; Mindelo &rarr; Diáspora.</div>
+            </div>
+            <div class="layer-box">
+              <div class="layer-title">Camada 4 — Registo Imutável (Solidity 0.8.20 / EVM)</div>
+              <div>Contrato <code>VotoChainCore.sol</code> valida elegibilidade, bloqueia voto duplo e guarda <code>bytes</code> + <code>keccak256</code>.</div>
+            </div>
+            <div class="layer-box">
+              <div class="layer-title">Camada 5 — Auditoria E2E (CNE / Observadores / Cidadãos)</div>
+              <div>Recibo não-coercivo (<em>Recorded-as-Cast</em>) + Apuramento por Shamir 2-de-3 e d'Hondt.</div>
+            </div>
+          </div>
+          <div id="detalheUltimoFluxo" class="mt-12"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PORTAL 2: DGAPE -->
+    <section id="portal-dgape" class="portal-section hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>DGAPE — Gestão do Caderno Eleitoral (Art. 95.º CRCV)</h2>
+          <p class="desc">Conta institucional separada da CNE (<code id="contaDgapeTxt">0x...</code>). Regista compromissos anónimos de eleitores associados ao respetivo círculo eleitoral.</p>
+
+          <label for="novaCredInput">Novo Código de Credencial Experimental</label>
+          <input type="text" id="novaCredInput" placeholder="Ex.: CV-SS-003 ou CV-EUR-003" />
+
+          <label for="novoCirculoSelect">Círculo Eleitoral de Cabo Verde (13 Círculos)</label>
+          <select id="novoCirculoSelect"></select>
+
+          <button type="button" class="btn" id="btnRegistarDGAPE">Registar Credencial On-Chain (Conta DGAPE)</button>
+          <div id="msgDgape" aria-live="polite"></div>
+          <p class="hint-text mt-12">
+            Nota: O contrato inteligente bloqueia novos registos quando a eleição já está <strong>Aberta</strong> (regra de congelamento do caderno eleitoral).
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Separação Institucional na EVM</h2>
+          <p class="desc">Cada entidade do ecossistema eleitoral cabo-verdiano opera com a sua própria chave criptográfica:</p>
+          <div class="mono-box" id="contasInstitucionaisBox">A carregar contas...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Os 13 Círculos Eleitorais de Cabo Verde (66 Nacionais + 6 Diáspora = 72 Deputados)</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Cód.</th>
+                <th>Círculo Eleitoral</th>
+                <th>Âmbito</th>
+                <th>Mandatos (AN)</th>
+                <th>Recenseados (Demo)</th>
+                <th>Votos na Urna</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaCirculosDGAPE"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PORTAL 3: CNE & GUARDIÕES -->
+    <section id="portal-cne" class="portal-section hidden">
+      <div class="card">
+        <h2>1. Controlo do Ciclo de Vida Formal da Eleição (CNE — Art. 96.º CRCV)</h2>
+        <p class="desc">Conta CNE: <code id="contaCneTxt">0x...</code>. Todas as transições são auditáveis e irreversíveis na blockchain.</p>
+
+        <div class="fsm-bar" id="barraFSM"></div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-warning" id="btnPausar" data-cne-acao="pausar">Pausar Eleição (CT13)</button>
+          <button type="button" class="btn" id="btnRetomar" data-cne-acao="retomar">Retomar Eleição (CT13)</button>
+          <button type="button" class="btn btn-danger" id="btnEncerrar" data-cne-acao="encerrar">Encerrar Votação (CT07)</button>
+          <button type="button" class="btn btn-purple" id="btnIniciarApur" data-cne-acao="iniciar_apuramento">Iniciar Fase de Apuramento</button>
+        </div>
+        <div id="msgCne" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Rede de Mistura Verificável (Mix-Net de 3 Relays — Camada 3)</h2>
+        <p class="desc">Na fase <code>EmApuramento</code>, os boletins cifrados são embaralhados por 3 relays independentes (Praia &rarr; Mindelo &rarr; Diáspora), gerando uma prova criptográfica registada on-chain.</p>
+        <button type="button" class="btn btn-purple" id="btnMixNet" data-cne-acao="executar_mixnet">Executar Embaralhamento Mix-Net (3 Rondas) &amp; Registar Prova On-Chain</button>
+        <div id="resultadoMixNetBox" class="mt-12"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. Cerimónia de Chaves de Limiar — Partilha de Segredos de Shamir (2-de-3 em GF(256))</h2>
+        <p class="desc">Pelo menos <strong>2 dos 3 Guardiões</strong> devem aprovar on-chain e submeter o seu fragmento criptográfico para reconstruir a chave AES-256 por Interpolação de Lagrange.</p>
+
+        <div class="guardian-grid" id="gridGuardioes"></div>
+
+        <div class="quorum-footer">
+          <div id="statusQuorumTxt" class="fw-bold"></div>
+          <button type="button" class="btn btn-success" id="btnApurarFinal">Reconstruir Chave (Lagrange), Decifrar Urna &amp; Publicar Resultados</button>
+        </div>
+        <div id="msgApuramento" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- PORTAL 4: AUDITORIA E2E -->
+    <section id="portal-auditoria" class="portal-section hidden">
+      <div class="card">
+        <div class="card-header-flex">
+          <h2>Afluência em Tempo Real por Ilha e Diáspora (13 Círculos)</h2>
+          <span id="badgeSigiloTempoReal" class="pill pill-ok">Ao Vivo (3s) • Sigilo Intacto (RNF16)</span>
+        </div>
+        <p class="desc">Acompanhamento público da participação eleitoral em Cabo Verde (9 ilhas habitadas + 3 círculos da Diáspora) em tempo real, <strong>sem revelar a intenção de voto</strong> antes do encerramento das urnas.</p>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="val" id="afluenciaGlobalPct">0%</div>
+            <div class="lbl" id="afluenciaGlobalTxt">Participação Global (0 / 0)</div>
+          </div>
+          <div class="kpi kpi-nacional">
+            <div class="val" id="afluenciaNacionalPct">0%</div>
+            <div class="lbl" id="afluenciaNacionalTxt">Território Nacional — 10 Círculos (0 / 0)</div>
+          </div>
+          <div class="kpi kpi-diaspora">
+            <div class="val" id="afluenciaDiasporaPct">0%</div>
+            <div class="lbl" id="afluenciaDiasporaTxt">Diáspora — 3 Círculos (0 / 0)</div>
+          </div>
+        </div>
+        <div id="painelAfluenciaCirculos" class="afluencia-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Verificação Individual E2E (<em>Recorded-as-Cast</em>)</h2>
+        <p class="desc">Qualquer cidadão ou observador (Art. 100.º CRCV) pode colar o seu <code>compromissoHash</code> ou <code>nullifierHash</code> para confirmar a integridade do boletim na blockchain.</p>
+        <div class="verify-row">
+          <label for="inputVerificarHash" class="sr-only">Hash do recibo para verificação</label>
+          <input type="text" id="inputVerificarHash" placeholder="Cole o compromissoHash (0x...) ou nullifierHash (0x...)" />
+          <button type="button" class="btn" id="btnVerificarE2E">Verificar na Blockchain (eth_call Gratuito)</button>
+          <a class="btn btn-outline" href="/api/auditoria/ata" target="_blank">Descarregar Ata Eleitoral (JSON)</a>
+        </div>
+        <div id="resultadoVerificacaoE2E" class="mt-12" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2>Resultados Oficiais Apurados &amp; Método de d'Hondt</h2>
+        <div id="painelResultadosOficiais">
+          <p class="desc"><em>Resultados selados para garantir equidade eleitoral (RNF16).</em></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Boletins Cifrados na Blockchain (Urna Pública Anónima)</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Círculo</th>
+                <th>NullifierHash (Anónimo)</th>
+                <th>Compromisso (keccak256)</th>
+                <th>Tamanho</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaBoletins"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Registo Imutável de Transações EVM &amp; Consumo Real de Gas</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Entidade / Ator</th>
+                <th>Operação na Blockchain</th>
+                <th>Gas Real</th>
+                <th>Tx Hash</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaLogs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer role="contentinfo">
+    VotoChain v2.0 — Trabalho de Fim de Curso em Engenharia Informática e de Computadores • Universidade de Cabo Verde (FCT) • Autor: Edmilson Gil De Carvalho Fernandes
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

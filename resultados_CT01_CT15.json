@@ -3,30 +3,30 @@
     "solidity": "0.8.20",
     "evmTarget": "paris",
     "nodeVersion": "v22.22.3",
-    "dataExecucao": "2026-12-09T13:25:25.910Z"
+    "dataExecucao": "2026-12-09T13:58:10.614Z"
   },
   "gas": {
     "deploy": 5045782,
     "configurarCandidatos": 363947,
     "registarCredencialIndividual": 72627,
     "abrirEleicao": 31198,
-    "submeterBoletimUnico": 237882,
+    "submeterBoletimUnico": 237870,
     "encerrarEleicao": 31209,
     "publicarResultados": 176239,
     "registoLote100Total": 2527394,
     "registoLote100PorEleitor": 25274,
-    "submeter100Min": 220746,
+    "submeter100Min": 220722,
     "submeter100Max": 237882,
-    "submeter100Media": 220945
+    "submeter100Media": 220944
   },
   "latenciaMs": {
-    "apuramento10Boletins": 219.63,
-    "submeter100Min": 3.27,
-    "submeter100Max": 9.06,
-    "submeter100Media": 4.59,
-    "submeter100Mediana": 4.14,
-    "submeter100P95": 6.75,
-    "throughputLocalTPS": 217.4
+    "apuramento10Boletins": 201.86,
+    "submeter100Min": 4.79,
+    "submeter100Max": 21.6,
+    "submeter100Media": 6.47,
+    "submeter100Mediana": 5.86,
+    "submeter100P95": 8.67,
+    "throughputLocalTPS": 154.4
   },
   "testes": {
     "CT01": "Passou",
@@ -54,5 +54,5 @@
     "mensagensErroAriaLive": true,
     "contrastePrimarioAlto": true
   },
-  "memoriaMB": 184.05
+  "memoriaMB": 184.98
 }

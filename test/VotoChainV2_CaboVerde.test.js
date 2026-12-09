@@ -2,19 +2,15 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const crypto = require("crypto");
 
-const {
-  CIRCULOS_CABO_VERDE,
-  calcularDHondt,
-  calcularResultadoPresidencial
-} = require("../lib/caboverde");
-
+const { CIRCULOS_CABO_VERDE } = require("../src/config/caboverde.config");
+const { calcularDHondt, calcularResultadoPresidencial } = require("../src/services/dhondt.service");
 const {
   shamirSplit,
   shamirCombine,
   cifrarBoletimAES,
-  decifrarBoletimAES,
-  executarEmbaralhamentoMixNet
-} = require("../lib/cripto_5camadas");
+  decifrarBoletimAES
+} = require("../src/services/crypto.service");
+const { executarEmbaralhamentoMixNet } = require("../src/services/mixnet.service");
 
 describe("VotoChain v2.0 — Testes Cabo Verde (5 Camadas, Shamir 2-de-3, Mix-Net e d'Hondt)", function () {
   it("Deve validar os 13 círculos eleitorais de Cabo Verde totalizando 72 deputados (66 nacionais + 6 diáspora)", function () {

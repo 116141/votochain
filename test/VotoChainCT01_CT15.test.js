@@ -340,17 +340,19 @@ describe("VotoChain — Plano Oficial de Testes CT01 a CT15 (Hardhat EVM)", func
   });
 
   it("CT15: Verificação objetiva de critérios técnicos WCAG 2.1 na interface web experimental", async function () {
-    const htmlPath = path.join(__dirname, "..", "frontend", "index.html");
+    const htmlPath = path.join(__dirname, "..", "public", "index.html");
+    const cssPath = path.join(__dirname, "..", "public", "css", "styles.css");
     const html = fs.readFileSync(htmlPath, "utf8");
+    const css = fs.readFileSync(cssPath, "utf8");
 
     const checks = {
       langAtributo: /<html\s+lang="pt"/i.test(html),
       skipLinkTeclado: /class="skip-link"/.test(html),
-      focoVisivelCSS: /:focus\s*\{[^}]*outline:\s*3px/.test(html),
+      focoVisivelCSS: /:focus\s*\{[^}]*outline:\s*3px/.test(css),
       landmarksSemanticos: /<header[^>]*role="banner"/.test(html) && /<main[^>]*role="main"/.test(html) && /<footer[^>]*role="contentinfo"/.test(html),
       rotulosAssociados: /<label\s+for="credencial-input"/.test(html) && /<fieldset>[\s\S]*<legend>/.test(html),
       mensagensErroAriaLive: /role="alert"\s+aria-live="assertive"/.test(html),
-      contrastePrimarioAlto: /--navy:\s*#0A2D6E/.test(html) && /--text:\s*#0F172A/.test(html)
+      contrastePrimarioAlto: /--navy:\s*#0A2D6E/.test(css) && /--text:\s*#0F172A/.test(css)
     };
 
     for (const [k, v] of Object.entries(checks)) {

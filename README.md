@@ -19,6 +19,38 @@ Protótipo académico completo desenvolvido no âmbito do **Trabalho de Fim de C
    - **Camada 4 — Smart Contract (`VotoChainCore.sol`, Solidity 0.8.20):** máquina de estados formal de 7 estados, separação entre boletim cifrado (`bytes`) e compromisso (`bytes32`), aprovação on-chain do quórum 2-de-3 e reconciliação matemática obrigatória.
    - **Camada 5 — Auditoria Pública E2E:** verificação individual (*Recorded-as-Cast*) via `eth_call` gratuito, reconciliação universal (*Tallied-as-Recorded*) e exportação da **Ata Eleitoral Digital em JSON**.
 
+## Estrutura Modular do Projeto
+
+```text
+votochain/
+├── contracts/
+│   └── VotoChainCore.sol          # Camada 4 — Smart Contract (Solidity 0.8.20)
+├── src/
+│   ├── config/
+│   │   └── caboverde.config.js    # 13 círculos oficiais de Cabo Verde e 3 tipos de eleição
+│   ├── services/
+│   │   ├── dhondt.service.js      # Método de d'Hondt (72 deputados) e Maioria Absoluta
+│   │   ├── crypto.service.js      # Camada 3 — AES-256-GCM e Shamir 2-de-3 em GF(256)
+│   │   ├── mixnet.service.js      # Camada 3 — Rede de Mistura Verificável (3 Relays)
+│   │   └── blockchain.service.js  # Orquestração EVM Hardhat (CNE, DGAPE, Relay, Guardiões)
+│   ├── routes/
+│   │   └── api.routes.js          # Controlador HTTP REST (/api/*)
+│   └── server.js                  # Servidor HTTP (estáticos + API)
+├── public/                        # Camada 1 — Frontend modular (zero CSS/JS inline)
+│   ├── index.html                 # HTML5 semântico (WCAG 2.1)
+│   ├── css/styles.css             # Estilos institucionais e modo alto contraste
+│   └── js/
+│       ├── api.js                 # Cliente REST ES6
+│       ├── ui.js                  # Renderização dos 4 portais e afluência em tempo real
+│       └── app.js                 # Orquestração de eventos e acessibilidade
+├── test/
+│   ├── VotoChainCT01_CT15.test.js # 14 testes oficiais (CT01–CT15)
+│   └── VotoChainV2_CaboVerde.test.js
+├── server.js                      # Entry point (`npx hardhat run server.js`)
+├── hardhat.config.js
+└── package.json
+```
+
 ## Como executar localmente
 
 ```bash
