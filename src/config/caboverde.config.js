@@ -33,12 +33,12 @@ const TIPOS_ELEICAO = {
     regra: "Dados públicos CNE: 416.096 eleitores inscritos • 13 círculos (10 nacionais = 66 dep. + 3 diáspora = 6 dep.) • Método de d'Hondt.",
     pesosDemo: [0.47, 0.43, 0.055, 0.02, 0.01, 0.015],
     candidatos: [
-      { id: 1, sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", lema: "Força política concorrente — Legislativas CV 2026" },
-      { id: 2, sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", lema: "Força política concorrente — Legislativas CV 2026" },
-      { id: 3, sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", lema: "Força política concorrente — Legislativas CV 2026" },
-      { id: 4, sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#7C3AED", lema: "Força política concorrente — Legislativas CV 2026" },
-      { id: 5, sigla: "PP", nome: "Partido Popular", cor: "#DC2626", lema: "Força política concorrente — Legislativas CV 2026" },
-      { id: 6, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
+      { id: 1, sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", logo: "/img/paicv.svg", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 2, sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", logo: "/img/mpd.svg", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 3, sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", logo: "/img/ucid.svg", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 4, sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#7C3AED", logo: "/img/pts.svg", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 5, sigla: "PP", nome: "Partido Popular", cor: "#DC2626", logo: "/img/pp.svg", lema: "Força política concorrente — Legislativas CV 2026" },
+      { id: 6, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", logo: "/img/branco.svg", lema: "Expressão democrática prevista no Código Eleitoral" }
     ]
   },
   presidenciais: {
@@ -48,13 +48,13 @@ const TIPOS_ELEICAO = {
     regra: "Dados públicos CNE: 419.448 inscritos (343.065 Nacional em 1.059 mesas + 76.383 Diáspora em 243 mesas) • Maioria absoluta (> 50%) ou 2.ª Volta.",
     pesosDemo: [0.51, 0.34, 0.05, 0.04, 0.025, 0.02, 0.015],
     candidatos: [
-      { id: 1, sigla: "JMN", nome: "José Maria Neves (Apoiado pelo PAICV)", cor: "#CA8A04", lema: "Candidatura admitida pela CNE — Presidenciais CV 2026" },
-      { id: 2, sigla: "JR", nome: "Joana Rosa (Apoiada pelo MpD)", cor: "#047857", lema: "Candidatura admitida pela CNE — Presidenciais CV 2026" },
-      { id: 3, sigla: "GA", nome: "Gilson Alves (Independente)", cor: "#1D4ED8", lema: "Candidatura independente admitida pela CNE — 2026" },
-      { id: 4, sigla: "CP", nome: "Casimiro de Pina (Independente)", cor: "#7C3AED", lema: "Candidatura independente admitida pela CNE — 2026" },
-      { id: 5, sigla: "AT", nome: "Antero Tavares (Independente)", cor: "#0F766E", lema: "Candidatura independente admitida pela CNE — 2026" },
-      { id: 6, sigla: "LS", nome: "Loisito de Sousa (Independente)", cor: "#DC2626", lema: "Candidatura independente admitida pela CNE — 2026" },
-      { id: 7, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
+      { id: 1, sigla: "JMN", nome: "José Maria Neves (Apoiado pelo PAICV)", cor: "#CA8A04", logo: "/img/paicv.svg", lema: "Candidatura admitida pela CNE — Presidenciais CV 2026" },
+      { id: 2, sigla: "JR", nome: "Joana Rosa (Apoiada pelo MpD)", cor: "#047857", logo: "/img/mpd.svg", lema: "Candidatura admitida pela CNE — Presidenciais CV 2026" },
+      { id: 3, sigla: "GA", nome: "Gilson Alves (Independente)", cor: "#1D4ED8", logo: "/img/indep.svg", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 4, sigla: "CP", nome: "Casimiro de Pina (Independente)", cor: "#7C3AED", logo: "/img/indep.svg", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 5, sigla: "AT", nome: "Antero Tavares (Independente)", cor: "#0F766E", logo: "/img/indep.svg", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 6, sigla: "LS", nome: "Loisito de Sousa (Independente)", cor: "#DC2626", logo: "/img/indep.svg", lema: "Candidatura independente admitida pela CNE — 2026" },
+      { id: 7, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", logo: "/img/branco.svg", lema: "Expressão democrática prevista no Código Eleitoral" }
     ]
   },
   autarquicas: {
@@ -64,11 +64,11 @@ const TIPOS_ELEICAO = {
     regra: "Dados públicos CNE (Praia): 91.946 inscritos • 9 vereadores na Câmara Municipal • Método de d'Hondt.",
     pesosDemo: [0.60, 0.35, 0.02, 0.015, 0.015],
     candidatos: [
-      { id: 1, sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", lema: "Lista concorrente — Município da Praia" },
-      { id: 2, sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", lema: "Lista concorrente — Município da Praia" },
-      { id: 3, sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#7C3AED", lema: "Lista concorrente — Município da Praia" },
-      { id: 4, sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", lema: "Lista concorrente — Município da Praia" },
-      { id: 5, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", lema: "Expressão democrática prevista no Código Eleitoral" }
+      { id: 1, sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", logo: "/img/paicv.svg", lema: "Lista concorrente — Município da Praia" },
+      { id: 2, sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", logo: "/img/mpd.svg", lema: "Lista concorrente — Município da Praia" },
+      { id: 3, sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#7C3AED", logo: "/img/pts.svg", lema: "Lista concorrente — Município da Praia" },
+      { id: 4, sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", logo: "/img/ucid.svg", lema: "Lista concorrente — Município da Praia" },
+      { id: 5, sigla: "BRANCO", nome: "Voto em Branco", cor: "#64748B", logo: "/img/branco.svg", lema: "Expressão democrática prevista no Código Eleitoral" }
     ]
   }
 };

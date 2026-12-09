@@ -319,6 +319,20 @@ legend { font-weight: 700; padding: 0 6px; color: var(--primary-dark); }
 .ballot-option:hover { border-color: var(--primary); background: #F8FAFC; }
 .ballot-option input { width: 18px; height: 18px; accent-color: var(--primary); }
 .color-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+.party-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+}
+.party-logo-sm {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
 
 .confirm-box {
   background: #EFF6FF;

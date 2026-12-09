@@ -73,7 +73,7 @@ function renderPortalEleitor(st) {
     .map(c => `
       <label class="ballot-option">
         <input type="radio" name="votoOpcao" value="${c.id}" ${String(c.id) === String(atualChecked) ? "checked" : ""} />
-        <span class="color-dot" style="background:${c.cor};"></span>
+        <img src="${c.logo || "/img/indep.svg"}" alt="Emblema ${c.sigla}" class="party-logo" />
         <div>
           <strong>${c.sigla} — ${c.nome}</strong>
           <div class="hint-text">${c.lema}</div>
@@ -332,7 +332,7 @@ function renderResultadosOficiais(st) {
     ${rd.listasResumo.map(l => `
       <div class="bar-wrap">
         <div class="bar-head">
-          <span>${l.sigla} — ${l.nome}</span>
+          <span><img src="${l.logo || "/img/indep.svg"}" alt="Emblema ${l.sigla}" class="party-logo-sm" />${l.sigla} — ${l.nome}</span>
           <span>${l.votos} voto(s) (${l.percentagem}%)</span>
         </div>
         <div class="bar-bg">

@@ -207,12 +207,13 @@ async function obterEstadoCompleto() {
   const candidatos = [];
   for (let i = 1; i <= totalCandidatos; i++) {
     const c = await votoChain.candidatos(i);
-    const meta = configEleicao.candidatos[i - 1] || { sigla: `L${i}`, cor: "#1D4ED8", lema: "" };
+    const meta = configEleicao.candidatos[i - 1] || { sigla: `L${i}`, cor: "#1D4ED8", logo: "/img/indep.svg", lema: "" };
     candidatos.push({
       id: Number(c.id),
       sigla: meta.sigla,
       nome: meta.nome,
       cor: meta.cor,
+      logo: meta.logo || "/img/indep.svg",
       lema: meta.lema,
       totalVotos: Number(c.totalVotos)
     });
@@ -488,6 +489,7 @@ async function executarApuramentoFinal() {
     sigla: c.sigla,
     nome: c.nome,
     cor: c.cor,
+    logo: c.logo || "/img/indep.svg",
     votos: contagensGlobais[idx],
     percentagem: total > 0 ? Number(((contagensGlobais[idx] / total) * 100).toFixed(2)) : 0
   }));
