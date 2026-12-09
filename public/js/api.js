@@ -14,6 +14,7 @@ async function request(url, options = {}) {
 
 export const api = {
   obterEstado: () => request("/api/estado"),
+  selecionarEleicao: (tipo) => request("/api/eleicao/selecionar", { method: "POST", body: JSON.stringify({ tipo }) }),
   reiniciarEleicao: (tipo) => request("/api/eleicao/reiniciar", { method: "POST", body: JSON.stringify({ tipo }) }),
   votar: (credencial, candidatoId) => request("/api/votar", { method: "POST", body: JSON.stringify({ credencial, candidatoId }) }),
   simularLote: () => request("/api/demo/simular-lote", { method: "POST", body: "{}" }),

@@ -78,6 +78,8 @@
           <h2>Cabine de Voto Eletrónica (Art. 101.º CRCV)</h2>
           <p class="desc" id="regraEleicaoTexto">Selecione uma credencial experimental do caderno da DGAPE, escolha a sua lista e submeta o boletim cifrado via Mix-Net.</p>
 
+          <div id="avisoEleicaoFechada" class="veredito-box hidden"></div>
+
           <label for="credencial-input">Credencial Eleitoral Experimental (SNIAC / DGAPE)</label>
           <input type="text" id="credencial-input" value="CV-SS-001" placeholder="Ex.: CV-SS-001, CV-SV-001, CV-EUR-001" />
 
@@ -195,10 +197,12 @@
         <div class="fsm-bar" id="barraFSM"></div>
 
         <div class="btn-row">
+          <button type="button" class="btn btn-success" id="btnAbrir" data-cne-acao="abrir">Abrir Eleição</button>
           <button type="button" class="btn btn-warning" id="btnPausar" data-cne-acao="pausar">Pausar Eleição (CT13)</button>
           <button type="button" class="btn" id="btnRetomar" data-cne-acao="retomar">Retomar Eleição (CT13)</button>
           <button type="button" class="btn btn-danger" id="btnEncerrar" data-cne-acao="encerrar">Encerrar Votação (CT07)</button>
           <button type="button" class="btn btn-purple" id="btnIniciarApur" data-cne-acao="iniciar_apuramento">Iniciar Fase de Apuramento</button>
+          <button type="button" class="btn btn-secondary" id="btnReiniciarEleicao">Reiniciar Esta Eleição</button>
         </div>
         <div id="msgCne" aria-live="polite"></div>
       </div>

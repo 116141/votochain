@@ -151,6 +151,7 @@ header p { margin: 4px 0 0; font-size: 0.88rem; opacity: 0.92; }
   background: #10B981;
   color: #FFFFFF;
 }
+.badge-estado.configurada { background: #475569; }
 .badge-estado.pausada { background: #D97706; }
 .badge-estado.encerrada { background: #DC2626; }
 .badge-estado.apuramento { background: #7C3AED; }

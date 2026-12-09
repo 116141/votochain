@@ -160,10 +160,11 @@ function bindEvents() {
     aplicarPerfil(e.target.value);
   });
 
-  // Troca de modalidade eleitoral
+  // Troca de modalidade eleitoral (preserva estado independente das 3 eleições)
   document.getElementById("seletorTipoEleicao").addEventListener("change", async (e) => {
     try {
-      const res = await api.reiniciarEleicao(e.target.value);
+      const res = await api.selecionarEleicao(e.target.value);
+      cancelarConfirmacaoVoto();
       document.getElementById("reciboEleitorBox").classList.add("hidden");
       ["msgEleitor", "msgCne", "msgApuramento", "msgDgape"].forEach(id => (document.getElementById(id).innerHTML = ""));
       renderEstadoGlobal(res.estado);
@@ -242,6 +243,19 @@ function bindEvents() {
       } catch (err) {
         msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
       }
+    }
+  });
+
+  document.getElementById("btnReiniciarEleicao").addEventListener("click", async () => {
+    const msg = document.getElementById("msgCne");
+    msg.innerHTML = "";
+    try {
+      const tipo = document.getElementById("seletorTipoEleicao").value;
+      const res = await api.reiniciarEleicao(tipo);
+      msg.innerHTML = `<div class="msg-ok">Eleição reiniciada com sucesso para o estado Configurada (pronta a abrir).</div>`;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
     }
   });
 

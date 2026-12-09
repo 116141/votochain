@@ -1,7 +1,10 @@
 /**
- * Serviço de Orquestração Blockchain (Camadas 2, 3, 4 e 5)
- * Gere o ciclo de vida da eleição na EVM Hardhat com contas institucionais separadas:
- *  - CNE, DGAPE, Mix-Net Exit Relay e Comité de Guardiões (Shamir 2-de-3).
+ * Serviço de Orquestração Blockchain Multi-Eleição (Camadas 2, 3, 4 e 5)
+ * Mantém as 3 eleições oficiais de Cabo Verde em contratos independentes na EVM:
+ *  - Todas iniciam no estado `Configurada` (nenhuma abre automaticamente).
+ *  - Apenas a CNE pode abrir uma eleição (`abrirEleicao`), e apenas UMA eleição
+ *    pode estar `Aberta` em simultâneo.
+ *  - Alternar de eleição na interface preserva todos os votos e estados das restantes.
  */
 
 const crypto = require("crypto");
@@ -16,22 +19,19 @@ const { calcularDHondt, calcularResultadoPresidencial } = require("./dhondt.serv
 const { shamirSplit, shamirCombine, cifrarBoletimAES, decifrarBoletimAES } = require("./crypto.service");
 const { MIXNET_RELAYS, encaminharViaMixNet, executarEmbaralhamentoMixNet } = require("./mixnet.service");
 
-const state = {
-  votoChain: null,
-  tipoEleicaoAtual: "legislativas",
-  configEleicao: TIPOS_ELEICAO.legislativas,
-  contaCNE: null,
-  contaDGAPE: null,
-  contaRelay: null,
-  guardioesMeta: [],
-  chaveCifragemSessao: null,
-  fragmentosSubmetidos: [],
-  mixNetResultado: null,
-  resultadoDetalhado: null,
-  cadernoDGAPE: [],
-  logsTransacoes: [],
-  ultimoFluxoVoto: null
-};
+const CHAVES_ELEICOES = ["legislativas", "presidenciais", "autarquicas"];
+
+let contaCNE = null;
+let contaDGAPE = null;
+let contaRelay = null;
+let signersGuardioes = [];
+
+const instancias = {}; // { legislativas: {...}, presidenciais: {...}, autarquicas: {...} }
+let tipoSelecionado = "legislativas";
+
+function getAtual() {
+  return instancias[tipoSelecionado];
+}
 
 function gerarCreds(codigo, electionId) {
   const clean = String(codigo || "").trim().toUpperCase();
@@ -40,8 +40,8 @@ function gerarCreds(codigo, electionId) {
   return { clean, credencialHash, nullifierHash };
 }
 
-function registarLog(ator, acao, gas, txHash) {
-  state.logsTransacoes.unshift({
+function registarLog(inst, ator, acao, gas, txHash) {
+  inst.logsTransacoes.unshift({
     ator,
     acao,
     gas: Number(gas || 0),
@@ -50,31 +50,18 @@ function registarLog(ator, acao, gas, txHash) {
   });
 }
 
-async function inicializarEleicao(tipoChave = "legislativas") {
-  state.tipoEleicaoAtual = TIPOS_ELEICAO[tipoChave] ? tipoChave : "legislativas";
-  state.configEleicao = TIPOS_ELEICAO[state.tipoEleicaoAtual];
-  state.logsTransacoes = [];
-  state.fragmentosSubmetidos = [];
-  state.mixNetResultado = null;
-  state.resultadoDetalhado = null;
-  state.ultimoFluxoVoto = null;
-
-  const signers = await hre.ethers.getSigners();
-  state.contaCNE = signers[0];
-  state.contaDGAPE = signers[1];
-  state.contaRelay = signers[2];
-
+async function criarInstanciaEleicao(tipoChave) {
+  const configEleicao = TIPOS_ELEICAO[tipoChave];
   const chaveMestre = crypto.randomBytes(32);
-  state.chaveCifragemSessao = Buffer.from(chaveMestre);
   const shares = shamirSplit(chaveMestre, 3, 2);
 
-  state.guardioesMeta = [
+  const guardioesMeta = [
     {
       id: 1,
       instituicao: "CNE — Comissão Nacional de Eleições",
       sigla: "CNE",
-      signer: signers[3],
-      address: await signers[3].getAddress(),
+      signer: signersGuardioes[0],
+      address: await signersGuardioes[0].getAddress(),
       share: shares[0],
       submetido: false,
       txHash: null
@@ -83,8 +70,8 @@ async function inicializarEleicao(tipoChave = "legislativas") {
       id: 2,
       instituicao: "Tribunal Constitucional de Cabo Verde",
       sigla: "TC",
-      signer: signers[4],
-      address: await signers[4].getAddress(),
+      signer: signersGuardioes[1],
+      address: await signersGuardioes[1].getAddress(),
       share: shares[1],
       submetido: false,
       txHash: null
@@ -93,67 +80,123 @@ async function inicializarEleicao(tipoChave = "legislativas") {
       id: 3,
       instituicao: "Observatório da Sociedade Civil / Uni-CV",
       sigla: "OSC",
-      signer: signers[5],
-      address: await signers[5].getAddress(),
+      signer: signersGuardioes[2],
+      address: await signersGuardioes[2].getAddress(),
       share: shares[2],
       submetido: false,
       txHash: null
     }
   ];
 
-  const Factory = await hre.ethers.getContractFactory("VotoChainCore", state.contaCNE);
-  state.votoChain = await Factory.deploy(state.configEleicao.id, state.configEleicao.titulo);
-  await state.votoChain.waitForDeployment();
-  const depRec = await state.votoChain.deploymentTransaction().wait();
-  registarLog("CNE", `Deploy VotoChainCore (${state.configEleicao.chave})`, depRec.gasUsed, depRec.hash);
+  const inst = {
+    tipoChave,
+    configEleicao,
+    votoChain: null,
+    guardioesMeta,
+    chaveCifragemSessao: Buffer.from(chaveMestre),
+    fragmentosSubmetidos: [],
+    mixNetResultado: null,
+    resultadoDetalhado: null,
+    cadernoDGAPE: [],
+    logsTransacoes: [],
+    ultimoFluxoVoto: null
+  };
 
-  const txDgape = await state.votoChain.connect(state.contaCNE).definirDGAPE(await state.contaDGAPE.getAddress());
+  const Factory = await hre.ethers.getContractFactory("VotoChainCore", contaCNE);
+  inst.votoChain = await Factory.deploy(configEleicao.id, configEleicao.titulo);
+  await inst.votoChain.waitForDeployment();
+  const depRec = await inst.votoChain.deploymentTransaction().wait();
+  registarLog(inst, "CNE", `Deploy VotoChainCore (${tipoChave})`, depRec.gasUsed, depRec.hash);
+
+  const txDgape = await inst.votoChain.connect(contaCNE).definirDGAPE(await contaDGAPE.getAddress());
   const recDgape = await txDgape.wait();
-  registarLog("CNE", "definirDGAPE() — Separação institucional Art. 95.º", recDgape.gasUsed, recDgape.hash);
+  registarLog(inst, "CNE", "definirDGAPE() — Separação institucional Art. 95.º", recDgape.gasUsed, recDgape.hash);
 
-  const txGuard = await state.votoChain
-    .connect(state.contaCNE)
-    .configurarGuardioes(state.guardioesMeta.map(g => g.address), 2);
+  const txGuard = await inst.votoChain
+    .connect(contaCNE)
+    .configurarGuardioes(guardioesMeta.map(g => g.address), 2);
   const recGuard = await txGuard.wait();
-  registarLog("CNE", "configurarGuardioes(3 guardiões, quórum 2-de-3)", recGuard.gasUsed, recGuard.hash);
+  registarLog(inst, "CNE", "configurarGuardioes(3 guardiões, quórum 2-de-3)", recGuard.gasUsed, recGuard.hash);
 
-  const nomes = state.configEleicao.candidatos.map(c => `${c.sigla} — ${c.nome}`);
-  const lemas = state.configEleicao.candidatos.map(c => c.lema);
-  const txConf = await state.votoChain.connect(state.contaCNE).configurarCandidatos(nomes, lemas);
+  const nomes = configEleicao.candidatos.map(c => `${c.sigla} — ${c.nome}`);
+  const lemas = configEleicao.candidatos.map(c => c.lema);
+  const txConf = await inst.votoChain.connect(contaCNE).configurarCandidatos(nomes, lemas);
   const recConf = await txConf.wait();
-  registarLog("CNE", `configurarCandidatos(${nomes.length} opções fictícias)`, recConf.gasUsed, recConf.hash);
+  registarLog(inst, "CNE", `configurarCandidatos(${nomes.length} opções)`, recConf.gasUsed, recConf.hash);
 
-  state.cadernoDGAPE = gerarCadernoExperimentalDGAPE().map(item => {
-    const { credencialHash, nullifierHash } = gerarCreds(item.codigo, state.configEleicao.id);
+  inst.cadernoDGAPE = gerarCadernoExperimentalDGAPE().map(item => {
+    const { credencialHash, nullifierHash } = gerarCreds(item.codigo, configEleicao.id);
     return { ...item, credencialHash, nullifierHash, jaVotou: false };
   });
 
-  const txLote = await state.votoChain.connect(state.contaDGAPE).registarCredenciaisComCirculosEmLote(
-    state.cadernoDGAPE.map(c => c.credencialHash),
-    state.cadernoDGAPE.map(c => c.circuloId)
+  const txLote = await inst.votoChain.connect(contaDGAPE).registarCredenciaisComCirculosEmLote(
+    inst.cadernoDGAPE.map(c => c.credencialHash),
+    inst.cadernoDGAPE.map(c => c.circuloId)
   );
   const recLote = await txLote.wait();
   registarLog(
+    inst,
     "DGAPE",
-    `registarCredenciaisComCirculosEmLote(${state.cadernoDGAPE.length} eleitores — 13 círculos)`,
+    `registarCredenciaisComCirculosEmLote(${inst.cadernoDGAPE.length} eleitores — 13 círculos)`,
     recLote.gasUsed,
     recLote.hash
   );
 
-  const txAbrir = await state.votoChain.connect(state.contaCNE).abrirEleicao();
-  const recAbrir = await txAbrir.wait();
-  registarLog("CNE", "abrirEleicao() — Urna aberta", recAbrir.gasUsed, recAbrir.hash);
+  // IMPORTANTE: Fica no estado `Configurada`! Só a CNE decide qual eleição abrir.
+  instancias[tipoChave] = inst;
+  return inst;
+}
+
+async function inicializarEleicao(tipoPadrao = "legislativas") {
+  const signers = await hre.ethers.getSigners();
+  contaCNE = signers[0];
+  contaDGAPE = signers[1];
+  contaRelay = signers[2];
+  signersGuardioes = [signers[3], signers[4], signers[5]];
+
+  for (const chave of CHAVES_ELEICOES) {
+    await criarInstanciaEleicao(chave);
+  }
+  tipoSelecionado = TIPOS_ELEICAO[tipoPadrao] ? tipoPadrao : "legislativas";
 
   return {
-    contrato: await state.votoChain.getAddress(),
-    cne: await state.contaCNE.getAddress(),
-    dgape: await state.contaDGAPE.getAddress(),
-    relay: await state.contaRelay.getAddress()
+    contrato: await getAtual().votoChain.getAddress(),
+    cne: await contaCNE.getAddress(),
+    dgape: await contaDGAPE.getAddress(),
+    relay: await contaRelay.getAddress()
   };
 }
 
+async function selecionarEleicao(tipoChave) {
+  if (!instancias[tipoChave]) throw new Error("Tipo de eleição desconhecido.");
+  tipoSelecionado = tipoChave;
+  return obterEstadoCompleto();
+}
+
+async function reiniciarEleicaoAtual(tipoChave) {
+  const alvo = TIPOS_ELEICAO[tipoChave] ? tipoChave : tipoSelecionado;
+  await criarInstanciaEleicao(alvo);
+  tipoSelecionado = alvo;
+  return obterEstadoCompleto();
+}
+
+async function obterResumoTodasEleicoes() {
+  const lista = [];
+  for (const chave of CHAVES_ELEICOES) {
+    const inst = instancias[chave];
+    const idx = Number(await inst.votoChain.estadoAtual());
+    lista.push({
+      chave,
+      estado: ESTADOS_ELEICAO[idx],
+      boletins: Number(await inst.votoChain.totalBoletinsRegistados())
+    });
+  }
+  return lista;
+}
+
 async function obterEstadoCompleto() {
-  const { votoChain, configEleicao } = state;
+  const inst = getAtual();
+  const { votoChain, configEleicao } = inst;
   const estadoIdx = Number(await votoChain.estadoAtual());
   const totalBoletins = Number(await votoChain.totalBoletinsRegistados());
   const totalEleitores = Number(await votoChain.totalEleitoresRegistados());
@@ -183,7 +226,7 @@ async function obterEstadoCompleto() {
       nome: cir.nome,
       tipo: cir.tipo,
       mandatos: cir.mandatos,
-      registados: state.cadernoDGAPE.filter(e => e.circuloId === cir.id).length,
+      registados: inst.cadernoDGAPE.filter(e => e.circuloId === cir.id).length,
       votosRegistados: 0
     };
   }
@@ -208,22 +251,23 @@ async function obterEstadoCompleto() {
 
   return {
     contrato: await votoChain.getAddress(),
-    tipoEleicao: state.tipoEleicaoAtual,
+    tipoEleicao: inst.tipoChave,
     tituloEleicao: configEleicao.titulo,
     regraEleicao: configEleicao.regra,
     electionId: configEleicao.id,
     estado: ESTADOS_ELEICAO[estadoIdx],
     estadoIdx,
+    resumoEleicoes: await obterResumoTodasEleicoes(),
     totalEleitores,
     totalBoletins,
     contas: {
-      cne: await state.contaCNE.getAddress(),
-      dgape: await state.contaDGAPE.getAddress(),
-      relay: await state.contaRelay.getAddress()
+      cne: await contaCNE.getAddress(),
+      dgape: await contaDGAPE.getAddress(),
+      relay: await contaRelay.getAddress()
     },
     circulos: CIRCULOS_CABO_VERDE,
     participacaoPorCirculo: Object.values(participacaoPorCirculo),
-    cadernoResumo: state.cadernoDGAPE.map(c => ({
+    cadernoResumo: inst.cadernoDGAPE.map(c => ({
       codigo: c.codigo,
       circuloId: c.circuloId,
       circuloNome: c.circuloNome,
@@ -234,15 +278,15 @@ async function obterEstadoCompleto() {
     boletins,
     mixNet: {
       relays: MIXNET_RELAYS,
-      executada: Boolean(state.mixNetResultado),
+      executada: Boolean(inst.mixNetResultado),
       hashProvaOnChain: await votoChain.hashProvaMixNet(),
-      rondas: state.mixNetResultado ? state.mixNetResultado.rondas : []
+      rondas: inst.mixNetResultado ? inst.mixNetResultado.rondas : []
     },
     guardioes: {
       quorum,
       aprovacoes,
       quorumAtingido: aprovacoes >= quorum,
-      lista: state.guardioesMeta.map(g => ({
+      lista: inst.guardioesMeta.map(g => ({
         id: g.id,
         sigla: g.sigla,
         instituicao: g.instituicao,
@@ -253,25 +297,26 @@ async function obterEstadoCompleto() {
         txHash: g.txHash
       }))
     },
-    resultadoDetalhado: state.resultadoDetalhado,
+    resultadoDetalhado: inst.resultadoDetalhado,
     hashEvidenciaApuramento: await votoChain.hashEvidenciaApuramento(),
-    ultimoFluxoVoto: state.ultimoFluxoVoto,
-    logs: state.logsTransacoes.slice(0, 30)
+    ultimoFluxoVoto: inst.ultimoFluxoVoto,
+    logs: inst.logsTransacoes.slice(0, 30)
   };
 }
 
 async function submeterVoto(credencialCodigo, candidatoId) {
-  const { clean, credencialHash, nullifierHash } = gerarCreds(credencialCodigo, state.configEleicao.id);
-  const registoLocal = state.cadernoDGAPE.find(c => c.codigo === clean);
+  const inst = getAtual();
+  const { clean, credencialHash, nullifierHash } = gerarCreds(credencialCodigo, inst.configEleicao.id);
+  const registoLocal = inst.cadernoDGAPE.find(c => c.codigo === clean);
   const circuloId = registoLocal ? registoLocal.circuloId : 1;
 
-  const boletim = cifrarBoletimAES(candidatoId, circuloId, state.chaveCifragemSessao);
+  const boletim = cifrarBoletimAES(candidatoId, circuloId, inst.chaveCifragemSessao);
   const compromissoHash = hre.ethers.keccak256(boletim);
   const mixRoute = encaminharViaMixNet(compromissoHash);
 
   const t0 = performance.now();
-  const tx = await state.votoChain
-    .connect(state.contaRelay)
+  const tx = await inst.votoChain
+    .connect(contaRelay)
     .submeterBoletim(credencialHash, nullifierHash, boletim, compromissoHash);
   const rec = await tx.wait();
   const latenciaMs = Number((performance.now() - t0).toFixed(2));
@@ -279,9 +324,9 @@ async function submeterVoto(credencialCodigo, candidatoId) {
   if (registoLocal) registoLocal.jaVotou = true;
 
   const circMeta = CIRCULOS_CABO_VERDE.find(c => c.id === circuloId) || CIRCULOS_CABO_VERDE[0];
-  registarLog("Mix-Net Relay", `submeterBoletim() [${circMeta.codigo}] (${latenciaMs} ms)`, rec.gasUsed, rec.hash);
+  registarLog(inst, "Mix-Net Relay", `submeterBoletim() [${circMeta.codigo}] (${latenciaMs} ms)`, rec.gasUsed, rec.hash);
 
-  state.ultimoFluxoVoto = {
+  inst.ultimoFluxoVoto = {
     circulo: circMeta.nome,
     tipoCirculo: circMeta.tipo,
     compromissoHash,
@@ -293,16 +338,17 @@ async function submeterVoto(credencialCodigo, candidatoId) {
     mixRoute,
     hora: new Date().toLocaleTimeString("pt-PT")
   };
-  return state.ultimoFluxoVoto;
+  return inst.ultimoFluxoVoto;
 }
 
 async function simularLoteNacional() {
-  const pendentes = state.cadernoDGAPE.filter(c => !c.jaVotou);
+  const inst = getAtual();
+  const pendentes = inst.cadernoDGAPE.filter(c => !c.jaVotou);
   const maxLote = Math.min(18, pendentes.length);
   if (maxLote === 0) throw new Error("Todas as credenciais do caderno experimental já votaram.");
 
-  const numCand = state.configEleicao.candidatos.length;
-  const pesos = state.configEleicao.pesosDemo || Array(numCand).fill(1 / numCand);
+  const numCand = inst.configEleicao.candidatos.length;
+  const pesos = inst.configEleicao.pesosDemo || Array(numCand).fill(1 / numCand);
   let submetidos = 0;
   let gasTotal = 0;
 
@@ -323,14 +369,15 @@ async function simularLoteNacional() {
 }
 
 async function registarEleitorDGAPE(credencial, circuloId) {
+  const inst = getAtual();
   const cId = Number(circuloId || 1);
   const circMeta = CIRCULOS_CABO_VERDE.find(c => c.id === cId) || CIRCULOS_CABO_VERDE[0];
-  const { clean, credencialHash, nullifierHash } = gerarCreds(credencial, state.configEleicao.id);
+  const { clean, credencialHash, nullifierHash } = gerarCreds(credencial, inst.configEleicao.id);
 
-  const tx = await state.votoChain.connect(state.contaDGAPE).registarCredencialComCirculo(credencialHash, circMeta.id);
+  const tx = await inst.votoChain.connect(contaDGAPE).registarCredencialComCirculo(credencialHash, circMeta.id);
   const rec = await tx.wait();
 
-  state.cadernoDGAPE.unshift({
+  inst.cadernoDGAPE.unshift({
     codigo: clean,
     circuloId: circMeta.id,
     circuloNome: circMeta.nome,
@@ -339,70 +386,93 @@ async function registarEleitorDGAPE(credencial, circuloId) {
     nullifierHash,
     jaVotou: false
   });
-  registarLog("DGAPE", `registarCredencialComCirculo(${clean} -> ${circMeta.codigo})`, rec.gasUsed, rec.hash);
+  registarLog(inst, "DGAPE", `registarCredencialComCirculo(${clean} -> ${circMeta.codigo})`, rec.gasUsed, rec.hash);
   return { gasUsed: Number(rec.gasUsed) };
 }
 
+async function verificarOutraEleicaoAberta(chaveAtual) {
+  for (const chave of CHAVES_ELEICOES) {
+    if (chave === chaveAtual) continue;
+    const estadoIdx = Number(await instancias[chave].votoChain.estadoAtual());
+    if (ESTADOS_ELEICAO[estadoIdx] === "Aberta") {
+      return instancias[chave].configEleicao.titulo;
+    }
+  }
+  return null;
+}
+
 async function executarAcaoCNE(acao) {
+  const inst = getAtual();
   let tx;
-  if (acao === "pausar") tx = await state.votoChain.connect(state.contaCNE).pausarEleicao();
-  else if (acao === "retomar") tx = await state.votoChain.connect(state.contaCNE).retomarEleicao();
-  else if (acao === "encerrar") tx = await state.votoChain.connect(state.contaCNE).encerrarEleicao();
-  else if (acao === "iniciar_apuramento") tx = await state.votoChain.connect(state.contaCNE).iniciarApuramento();
+
+  if (acao === "abrir" || acao === "retomar") {
+    const outraAberta = await verificarOutraEleicaoAberta(inst.tipoChave);
+    if (outraAberta) {
+      throw new Error(`Já existe uma eleição aberta (${outraAberta}). Pause ou encerre-a antes de abrir esta.`);
+    }
+  }
+
+  if (acao === "abrir") tx = await inst.votoChain.connect(contaCNE).abrirEleicao();
+  else if (acao === "pausar") tx = await inst.votoChain.connect(contaCNE).pausarEleicao();
+  else if (acao === "retomar") tx = await inst.votoChain.connect(contaCNE).retomarEleicao();
+  else if (acao === "encerrar") tx = await inst.votoChain.connect(contaCNE).encerrarEleicao();
+  else if (acao === "iniciar_apuramento") tx = await inst.votoChain.connect(contaCNE).iniciarApuramento();
   else if (acao === "executar_mixnet") {
-    const total = Number(await state.votoChain.totalBoletinsRegistados());
+    const total = Number(await inst.votoChain.totalBoletinsRegistados());
     if (total === 0) throw new Error("Não existem boletins cifrados na urna para embaralhar.");
     const boletinsOnChain = [];
     for (let i = 0; i < total; i++) {
-      const [, compromissoHash, boletimCifrado] = await state.votoChain.obterBoletim(i);
-      const circuloId = Number(await state.votoChain.obterCirculoDoBoletim(i));
+      const [, compromissoHash, boletimCifrado] = await inst.votoChain.obterBoletim(i);
+      const circuloId = Number(await inst.votoChain.obterCirculoDoBoletim(i));
       boletinsOnChain.push({ compromissoHash, boletimCifrado, circuloId });
     }
-    state.mixNetResultado = executarEmbaralhamentoMixNet(boletinsOnChain);
-    tx = await state.votoChain.connect(state.contaCNE).registarProvaMixNet(state.mixNetResultado.hashProvaMixNet);
+    inst.mixNetResultado = executarEmbaralhamentoMixNet(boletinsOnChain);
+    tx = await inst.votoChain.connect(contaCNE).registarProvaMixNet(inst.mixNetResultado.hashProvaMixNet);
   } else {
     throw new Error("Ação administrativa desconhecida.");
   }
 
   const rec = await tx.wait();
-  registarLog("CNE", `${acao}()`, rec.gasUsed, rec.hash);
+  registarLog(inst, "CNE", `${acao}()`, rec.gasUsed, rec.hash);
   return { gasUsed: Number(rec.gasUsed) };
 }
 
 async function aprovarGuardiao(guardiaoId) {
-  const g = state.guardioesMeta.find(x => x.id === Number(guardiaoId));
+  const inst = getAtual();
+  const g = inst.guardioesMeta.find(x => x.id === Number(guardiaoId));
   if (!g) throw new Error("Guardião não encontrado.");
   if (g.submetido) throw new Error("Este guardião já submeteu o seu fragmento Shamir.");
 
-  const tx = await state.votoChain.connect(g.signer).aprovarDecifragem(g.share.hash);
+  const tx = await inst.votoChain.connect(g.signer).aprovarDecifragem(g.share.hash);
   const rec = await tx.wait();
   g.submetido = true;
   g.txHash = rec.hash;
-  state.fragmentosSubmetidos.push(g.share);
+  inst.fragmentosSubmetidos.push(g.share);
 
-  registarLog(`Guardião ${g.sigla}`, `aprovarDecifragem() — Fragmento Shamir #${g.id}`, rec.gasUsed, rec.hash);
+  registarLog(inst, `Guardião ${g.sigla}`, `aprovarDecifragem() — Fragmento Shamir #${g.id}`, rec.gasUsed, rec.hash);
   return { gasUsed: Number(rec.gasUsed) };
 }
 
 async function executarApuramentoFinal() {
-  if (state.fragmentosSubmetidos.length < 2) {
+  const inst = getAtual();
+  if (inst.fragmentosSubmetidos.length < 2) {
     throw new Error("Quórum Shamir (2-de-3) ainda não atingido! Pelo menos 2 guardiões devem submeter os fragmentos.");
   }
 
-  const chaveReconstruida = shamirCombine(state.fragmentosSubmetidos.slice(0, 2));
-  const total = Number(await state.votoChain.totalBoletinsRegistados());
+  const chaveReconstruida = shamirCombine(inst.fragmentosSubmetidos.slice(0, 2));
+  const total = Number(await inst.votoChain.totalBoletinsRegistados());
 
-  if (!state.mixNetResultado && total > 0) {
+  if (!inst.mixNetResultado && total > 0) {
     await executarAcaoCNE("executar_mixnet");
   }
 
-  const { configEleicao, tipoEleicaoAtual } = state;
+  const { configEleicao, tipoChave } = inst;
   const numCand = configEleicao.candidatos.length;
   const contagensGlobais = Array(numCand).fill(0);
   const votosPorCirculo = {};
   for (const cir of CIRCULOS_CABO_VERDE) votosPorCirculo[cir.id] = Array(numCand).fill(0);
 
-  const listaParaDecifrar = state.mixNetResultado ? state.mixNetResultado.boletinsEmbaralhados : [];
+  const listaParaDecifrar = inst.mixNetResultado ? inst.mixNetResultado.boletinsEmbaralhados : [];
   for (const item of listaParaDecifrar) {
     const dec = decifrarBoletimAES(item.boletimCifrado, chaveReconstruida);
     const idx = dec.candidatoId - 1;
@@ -423,7 +493,7 @@ async function executarApuramentoFinal() {
   }));
 
   let analiseEleitoral = {};
-  if (tipoEleicaoAtual === "legislativas") {
+  if (tipoChave === "legislativas") {
     const mandatosTotais = {};
     for (const c of configEleicao.candidatos) mandatosTotais[c.id] = 0;
 
@@ -467,7 +537,7 @@ async function executarApuramentoFinal() {
         })),
       detalhesCirculos
     };
-  } else if (tipoEleicaoAtual === "presidenciais") {
+  } else if (tipoChave === "presidenciais") {
     analiseEleitoral = {
       metodo: "Maioria Absoluta (> 50% dos votos válidos — 1.ª / 2.ª Volta)",
       ...calcularResultadoPresidencial(listasResumo)
@@ -483,27 +553,27 @@ async function executarApuramentoFinal() {
 
   const evidenciaPayload = {
     electionId: configEleicao.id,
-    tipoEleicao: tipoEleicaoAtual,
+    tipoEleicao: tipoChave,
     totalBoletins: total,
     contagensGlobais,
-    hashProvaMixNet: state.mixNetResultado ? state.mixNetResultado.hashProvaMixNet : null,
-    guardioesParticipantes: state.guardioesMeta.filter(g => g.submetido).map(g => g.sigla),
+    hashProvaMixNet: inst.mixNetResultado ? inst.mixNetResultado.hashProvaMixNet : null,
+    guardioesParticipantes: inst.guardioesMeta.filter(g => g.submetido).map(g => g.sigla),
     timestamp: new Date().toISOString()
   };
   const hashEv = hre.ethers.keccak256(hre.ethers.toUtf8Bytes(JSON.stringify(evidenciaPayload)));
 
-  const tx = await state.votoChain.connect(state.contaCNE).publicarResultados(contagensGlobais, hashEv);
+  const tx = await inst.votoChain.connect(contaCNE).publicarResultados(contagensGlobais, hashEv);
   const rec = await tx.wait();
-  registarLog("CNE", "publicarResultados() — Reconciliado On-Chain", rec.gasUsed, rec.hash);
+  registarLog(inst, "CNE", "publicarResultados() — Reconciliado On-Chain", rec.gasUsed, rec.hash);
 
-  const totalInscritos = Number(await state.votoChain.totalEleitoresRegistados());
+  const totalInscritos = Number(await inst.votoChain.totalEleitoresRegistados());
   const abstencaoTotal = Math.max(0, totalInscritos - total);
   const taxaParticipacao = totalInscritos > 0 ? Number(((total / totalInscritos) * 100).toFixed(2)) : 0;
   const taxaAbstencao = totalInscritos > 0 ? Number(((abstencaoTotal / totalInscritos) * 100).toFixed(2)) : 0;
   const votosBrancos = listasResumo.filter(l => l.sigla === "BRANCO").reduce((a, l) => a + l.votos, 0);
   const votosValidos = Math.max(0, total - votosBrancos);
 
-  state.resultadoDetalhado = {
+  inst.resultadoDetalhado = {
     totalInscritos,
     totalBoletins: total,
     abstencaoTotal,
@@ -521,15 +591,16 @@ async function executarApuramentoFinal() {
 }
 
 async function verificarReciboE2E(hashRaw) {
+  const inst = getAtual();
   const hash = String(hashRaw || "").trim().toLowerCase();
   if (!hash) throw new Error("Indique um compromissoHash ou nullifierHash para verificar.");
 
-  const total = Number(await state.votoChain.totalBoletinsRegistados());
+  const total = Number(await inst.votoChain.totalBoletinsRegistados());
   for (let i = 0; i < total; i++) {
-    const [nullifierHash, compromissoHash, boletimCifrado, timestamp] = await state.votoChain.obterBoletim(i);
+    const [nullifierHash, compromissoHash, boletimCifrado, timestamp] = await inst.votoChain.obterBoletim(i);
     if (compromissoHash.toLowerCase() === hash || nullifierHash.toLowerCase() === hash) {
       const hashRecalculado = hre.ethers.keccak256(boletimCifrado);
-      const circuloId = Number(await state.votoChain.obterCirculoDoBoletim(i));
+      const circuloId = Number(await inst.votoChain.obterCirculoDoBoletim(i));
       const circMeta = CIRCULOS_CABO_VERDE.find(c => c.id === circuloId) || CIRCULOS_CABO_VERDE[0];
       return {
         encontrado: true,
@@ -550,6 +621,8 @@ async function verificarReciboE2E(hashRaw) {
 
 module.exports = {
   inicializarEleicao,
+  selecionarEleicao,
+  reiniciarEleicaoAtual,
   obterEstadoCompleto,
   submeterVoto,
   simularLoteNacional,

@@ -25,15 +25,29 @@ export function renderEstadoGlobal(st) {
   renderPortalAuditoria(st);
 }
 
+const LABELS_ELEICOES = {
+  legislativas: "Legislativas CV 2026 (17 Mai • 72 Dep.)",
+  presidenciais: "Presidenciais CV 2026 (15 Nov • 6 Cand.)",
+  autarquicas: "Autárquicas Praia (9 Vereadores)"
+};
+
 function renderCabecalhoEKpis(st) {
   document.getElementById("subtituloEleicao").textContent = st.tituloEleicao;
   document.getElementById("regraEleicaoTexto").textContent = st.regraEleicao;
-  document.getElementById("seletorTipoEleicao").value = st.tipoEleicao;
+
+  const sel = document.getElementById("seletorTipoEleicao");
+  if (st.resumoEleicoes && st.resumoEleicoes.length > 0) {
+    sel.innerHTML = st.resumoEleicoes
+      .map(e => `<option value="${e.chave}">${LABELS_ELEICOES[e.chave] || e.chave} — [${e.estado}]</option>`)
+      .join("");
+  }
+  sel.value = st.tipoEleicao;
 
   const badge = document.getElementById("badgeEstado");
-  badge.textContent = `Estado: ${st.estado}`;
+  badge.textContent = st.estado === "Configurada" ? "Estado: Configurada (Aguarda CNE)" : `Estado: ${st.estado}`;
   badge.className = "badge-estado";
-  if (st.estado === "Pausada") badge.classList.add("pausada");
+  if (st.estado === "Configurada" || st.estado === "Criada") badge.classList.add("configurada");
+  else if (st.estado === "Pausada") badge.classList.add("pausada");
   else if (st.estado === "Encerrada") badge.classList.add("encerrada");
   else if (st.estado === "EmApuramento") badge.classList.add("apuramento");
   else if (st.estado === "ResultadosPublicados") badge.classList.add("publicados");
@@ -71,6 +85,17 @@ function renderPortalEleitor(st) {
   const aberta = st.estado === "Aberta";
   document.getElementById("btnVotar").disabled = !aberta;
   document.getElementById("btnSimularLote").disabled = !aberta;
+
+  const avisoEl = document.getElementById("avisoEleicaoFechada");
+  if (!aberta) {
+    avisoEl.classList.remove("hidden");
+    avisoEl.innerHTML =
+      st.estado === "Configurada"
+        ? `<strong>Eleição ainda não aberta:</strong> Aguardando abertura oficial pela CNE. (Para abrir, selecione <em>Perfil: Institucional (CNE / DGAPE)</em> no topo e clique em <strong>Abrir Eleição</strong> no Portal 3.)`
+        : `<strong>Votação indisponível:</strong> Esta eleição encontra-se no estado <strong>${st.estado}</strong>.`;
+  } else {
+    avisoEl.classList.add("hidden");
+  }
 
   const fluxoEl = document.getElementById("detalheUltimoFluxo");
   if (st.ultimoFluxoVoto) {
@@ -128,6 +153,7 @@ function renderPortalCNE(st) {
     return `<span class="${cls}">${idx + 1}. ${nome}</span>`;
   }).join("");
 
+  document.getElementById("btnAbrir").disabled = st.estado !== "Configurada";
   document.getElementById("btnPausar").disabled = st.estado !== "Aberta";
   document.getElementById("btnRetomar").disabled = st.estado !== "Pausada";
   document.getElementById("btnEncerrar").disabled = !(st.estado === "Aberta" || st.estado === "Pausada");

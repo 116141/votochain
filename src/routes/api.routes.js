@@ -28,10 +28,16 @@ async function handleApiRoute(req, res, urlObj) {
       return sendJson(res, 200, await blockchain.obterEstadoCompleto());
     }
 
+    if (req.method === "POST" && pathname === "/api/eleicao/selecionar") {
+      const { tipo } = await readJsonBody(req);
+      const estado = await blockchain.selecionarEleicao(tipo || "legislativas");
+      return sendJson(res, 200, { ok: true, estado });
+    }
+
     if (req.method === "POST" && pathname === "/api/eleicao/reiniciar") {
       const { tipo } = await readJsonBody(req);
-      await blockchain.inicializarEleicao(tipo || "legislativas");
-      return sendJson(res, 200, { ok: true, estado: await blockchain.obterEstadoCompleto() });
+      const estado = await blockchain.reiniciarEleicaoAtual(tipo);
+      return sendJson(res, 200, { ok: true, estado });
     }
 
     if (req.method === "POST" && pathname === "/api/votar") {
