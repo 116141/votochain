@@ -218,6 +218,12 @@ main {
   grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
   gap: 18px;
 }
+.card-cabine {
+  max-width: 760px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
 
 .card {
   background: var(--card);
