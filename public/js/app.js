@@ -6,6 +6,20 @@ import { api } from "./api.js";
 import { renderEstadoGlobal } from "./ui.js";
 
 let fontScale = 1;
+let perfilAtual = "eleitor";
+
+function aplicarPerfil(perfil) {
+  perfilAtual = perfil === "institucional" ? "institucional" : "eleitor";
+  const mostrarInst = perfilAtual === "institucional";
+  document.querySelectorAll('[data-role="institucional"]').forEach(el => {
+    el.classList.toggle("hidden", !mostrarInst);
+  });
+  // Se voltar ao perfil Eleitor enquanto estava num portal interno, regressa ao Portal do Eleitor
+  const ativa = document.querySelector(".tab-btn.active");
+  if (!mostrarInst && ativa && ativa.dataset.role === "institucional") {
+    abrirPortal("eleitor");
+  }
+}
 
 function abrirPortal(nome) {
   document.querySelectorAll(".portal-section").forEach(sec => {
@@ -141,6 +155,11 @@ function bindEvents() {
     document.body.classList.toggle("high-contrast");
   });
 
+  // Troca de perfil (Eleitor vs Institucional CNE/DGAPE)
+  document.getElementById("seletorPerfil").addEventListener("change", (e) => {
+    aplicarPerfil(e.target.value);
+  });
+
   // Troca de modalidade eleitoral
   document.getElementById("seletorTipoEleicao").addEventListener("change", async (e) => {
     try {
@@ -243,6 +262,7 @@ function bindEvents() {
 }
 
 bindEvents();
+aplicarPerfil("eleitor");
 carregarEstado();
 setInterval(() => {
   if (!document.hidden) carregarEstado();

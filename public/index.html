@@ -28,6 +28,11 @@
         <p id="subtituloEleicao">A carregar contrato VotoChainCore.sol na Hardhat EVM...</p>
       </div>
       <div class="header-right">
+        <label for="seletorPerfil" class="sr-only">Perfil de Acesso</label>
+        <select id="seletorPerfil" class="election-select">
+          <option value="eleitor">Perfil: Eleitor (Público)</option>
+          <option value="institucional">Perfil: Institucional (CNE / DGAPE)</option>
+        </select>
         <label for="seletorTipoEleicao" class="sr-only">Tipo de Eleição</label>
         <select id="seletorTipoEleicao" class="election-select">
           <option value="legislativas">Legislativas CV 2026 (17 Mai • 72 Dep. • 13 Círculos)</option>
@@ -61,9 +66,9 @@
 
     <nav class="tabs" role="tablist" aria-label="Portais Institucionais VotoChain">
       <button type="button" class="tab-btn active" role="tab" data-portal="eleitor">1. Portal do Eleitor (9 Ilhas + Diáspora)</button>
-      <button type="button" class="tab-btn" role="tab" data-portal="dgape">2. Portal DGAPE (Recenseamento • Art. 95.º)</button>
-      <button type="button" class="tab-btn" role="tab" data-portal="cne">3. Portal CNE &amp; Guardiões (Mix-Net + Shamir 2-de-3)</button>
-      <button type="button" class="tab-btn" role="tab" data-portal="auditoria">4. Auditoria Pública E2E &amp; Resultados (d'Hondt)</button>
+      <button type="button" class="tab-btn hidden" role="tab" data-portal="dgape" data-role="institucional">2. Portal DGAPE (Recenseamento • Art. 95.º)</button>
+      <button type="button" class="tab-btn hidden" role="tab" data-portal="cne" data-role="institucional">3. Portal CNE &amp; Guardiões (Mix-Net + Shamir 2-de-3)</button>
+      <button type="button" class="tab-btn" role="tab" data-portal="auditoria">4. Auditoria Pública E2E &amp; Resultados</button>
     </nav>
 
     <!-- PORTAL 1: ELEITOR -->
