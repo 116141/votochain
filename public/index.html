@@ -30,11 +30,6 @@
         </div>
       </div>
       <div class="header-right">
-        <label for="seletorPerfil" class="sr-only">Perfil de Acesso</label>
-        <select id="seletorPerfil" class="election-select">
-          <option value="eleitor">Perfil: Eleitor</option>
-          <option value="institucional">Perfil: CNE / DGAPE</option>
-        </select>
         <label for="seletorTipoEleicao" class="sr-only">Tipo de Eleição</label>
         <select id="seletorTipoEleicao" class="election-select">
           <option value="legislativas">Legislativas 2026</option>
@@ -42,6 +37,8 @@
           <option value="autarquicas">Autárquicas Praia</option>
         </select>
         <span id="badgeEstado" class="badge-estado">A ligar...</span>
+        <button type="button" class="a11y-btn btn-admin-access" id="btnAbrirLoginAdmin">Acesso CNE</button>
+        <button type="button" class="a11y-btn btn-admin-logout hidden" id="btnSairAdmin">Sair CNE</button>
       </div>
     </div>
   </header>
@@ -107,7 +104,7 @@
 
           <div class="btn-row" id="acoesVotarRow">
             <button type="button" class="btn" id="btnVotar">Votar</button>
-            <button type="button" class="btn btn-secondary" id="btnSimularLote">Simular Votação (18 Eleitores)</button>
+            <button type="button" class="btn btn-secondary hidden" id="btnSimularLote" data-role="institucional">Simular Votação (18 Eleitores)</button>
           </div>
 
           <div id="reciboEleitorBox" class="mono-box hidden" aria-live="polite"></div>
@@ -393,6 +390,23 @@
   <footer role="contentinfo">
     VotoChain v2.0 — Trabalho de Fim de Curso em Engenharia Informática e de Computadores • Universidade de Cabo Verde (FCT) • Autor: Edmilson Gil De Carvalho Fernandes
   </footer>
+
+  <!-- Modal de Autenticação Institucional (CNE / DGAPE) -->
+  <div id="modalLoginAdmin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalAdmin">
+    <div class="modal-card">
+      <h2 id="tituloModalAdmin">Acesso Institucional (CNE / DGAPE)</h2>
+      <p class="desc">Área restrita à administração eleitoral. Eleitores não necessitam de autenticação administrativa.</p>
+      <label for="adminUserInput">Utilizador Institucional</label>
+      <input type="text" id="adminUserInput" placeholder="Ex.: admin" autocomplete="username" />
+      <label for="adminPassInput">Palavra-passe</label>
+      <input type="password" id="adminPassInput" placeholder="Introduza a palavra-passe" autocomplete="current-password" />
+      <div id="msgLoginAdmin" role="alert" aria-live="assertive"></div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="btnConfirmarLoginAdmin">Entrar</button>
+        <button type="button" class="btn btn-secondary" id="btnFecharLoginAdmin">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/js/app.js"></script>
 </body>

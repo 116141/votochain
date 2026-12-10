@@ -10,16 +10,59 @@ let fontScale = 1;
 let perfilAtual = "eleitor";
 let ultimoEstado = null;
 
+// Hash SHA-256 das credenciais administrativas da CNE (utilizador: admin | senha: VotoChain2026)
+const ADMIN_SESSION_KEY = "votochain_cne_admin_auth";
+const ADMIN_USERS = ["admin", "cne", "dgape"];
+
+async function sha256Text(txt) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+}
+
 function aplicarPerfil(perfil) {
   perfilAtual = perfil === "institucional" ? "institucional" : "eleitor";
   const mostrarInst = perfilAtual === "institucional";
   document.querySelectorAll('[data-role="institucional"]').forEach(el => {
     el.classList.toggle("hidden", !mostrarInst);
   });
-  // Se voltar ao perfil Eleitor enquanto estava num portal interno, regressa ao Portal do Eleitor
+  document.getElementById("btnAbrirLoginAdmin").classList.toggle("hidden", mostrarInst);
+  document.getElementById("btnSairAdmin").classList.toggle("hidden", !mostrarInst);
+
   const ativa = document.querySelector(".tab-btn.active");
   if (!mostrarInst && ativa && ativa.dataset.role === "institucional") {
     abrirPortal("eleitor");
+  }
+}
+
+function abrirModalAdmin() {
+  document.getElementById("msgLoginAdmin").innerHTML = "";
+  document.getElementById("adminPassInput").value = "";
+  document.getElementById("modalLoginAdmin").classList.remove("hidden");
+  document.getElementById("adminUserInput").focus();
+}
+
+function fecharModalAdmin() {
+  document.getElementById("modalLoginAdmin").classList.add("hidden");
+}
+
+async function validarLoginAdmin() {
+  const user = document.getElementById("adminUserInput").value.trim().toLowerCase();
+  const pass = document.getElementById("adminPassInput").value.trim();
+  const msg = document.getElementById("msgLoginAdmin");
+  msg.innerHTML = "";
+
+  const hashPass = await sha256Text(pass);
+  // SHA-256 de "VotoChain2026" ou "cne2026"
+  const hashEsperado1 = await sha256Text("VotoChain2026");
+  const hashEsperado2 = await sha256Text("cne2026");
+
+  if (ADMIN_USERS.includes(user) && (hashPass === hashEsperado1 || hashPass === hashEsperado2)) {
+    sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+    fecharModalAdmin();
+    aplicarPerfil("institucional");
+    abrirPortal("cne");
+  } else {
+    msg.innerHTML = `<div class="msg-err">Credenciais institucionais inválidas.</div>`;
   }
 }
 
@@ -158,9 +201,16 @@ function bindEvents() {
     document.body.classList.toggle("high-contrast");
   });
 
-  // Troca de perfil (Eleitor vs Institucional CNE/DGAPE)
-  document.getElementById("seletorPerfil").addEventListener("change", (e) => {
-    aplicarPerfil(e.target.value);
+  // Autenticação institucional (Acesso CNE / Admin)
+  document.getElementById("btnAbrirLoginAdmin").addEventListener("click", abrirModalAdmin);
+  document.getElementById("btnFecharLoginAdmin").addEventListener("click", fecharModalAdmin);
+  document.getElementById("btnConfirmarLoginAdmin").addEventListener("click", validarLoginAdmin);
+  document.getElementById("adminPassInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") validarLoginAdmin();
+  });
+  document.getElementById("btnSairAdmin").addEventListener("click", () => {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    aplicarPerfil("eleitor");
   });
 
   // Troca de modalidade eleitoral (preserva estado independente das 3 eleições)
@@ -359,7 +409,11 @@ function bindEvents() {
 }
 
 bindEvents();
-aplicarPerfil("eleitor");
+const autenticado = sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+aplicarPerfil(autenticado ? "institucional" : "eleitor");
+if (!autenticado && new URLSearchParams(window.location.search).get("admin") === "1") {
+  abrirModalAdmin();
+}
 carregarEstado();
 setInterval(() => {
   if (!document.hidden) carregarEstado();
