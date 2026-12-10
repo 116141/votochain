@@ -108,7 +108,8 @@ header {
 }
 
 .header-inner {
-  max-width: 1240px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -162,15 +163,16 @@ header p { margin: 0; font-size: 0.9rem; opacity: 0.88; }
 
 /* Layout Principal */
 main {
-  max-width: 1240px;
-  margin: 20px auto;
-  padding: 0 18px 48px;
+  width: 100%;
+  max-width: 100%;
+  margin: 18px auto;
+  padding: 0 clamp(14px, 2.2vw, 36px) 48px;
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
   margin-bottom: 18px;
 }
 
@@ -219,11 +221,11 @@ main {
 /* Cards e Grids */
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 18px;
 }
 .card-cabine {
-  max-width: 760px;
+  max-width: 980px;
   width: 100%;
   margin-left: auto;
   margin-right: auto;
@@ -410,7 +412,7 @@ legend { font-weight: 700; padding: 0 6px; color: var(--primary-dark); }
 .fsm-step.current { background: var(--primary); color: #FFFFFF; }
 
 /* Guardiões Shamir */
-.guardian-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.guardian-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin: 12px 0; }
 .guardian-card { border: 2px solid var(--border); border-radius: 9px; padding: 14px; background: var(--code-bg); }
 .guardian-card.ok { border-color: var(--success); background: #ECFDF5; }
 .quorum-footer {
@@ -615,7 +617,75 @@ footer {
   text-align: center;
   color: var(--muted);
   font-size: 0.82rem;
-  padding: 20px;
+  padding: 20px clamp(14px, 2.2vw, 36px);
   border-top: 1px solid var(--border);
   margin-top: 24px;
+}
+
+/* Responsividade Mobile e Tablet */
+@media (max-width: 768px) {
+  header {
+    padding: 12px 14px;
+  }
+  .academic-bar {
+    padding: 6px 14px;
+    font-size: 0.76rem;
+  }
+  .header-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .election-select {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    padding: 11px 12px;
+  }
+  .kpi .val {
+    font-size: 1.25rem;
+  }
+  .tabs {
+    gap: 6px;
+  }
+  .tab-btn {
+    flex: 1 1 auto;
+    padding: 9px 12px;
+    font-size: 0.86rem;
+    text-align: center;
+  }
+  .card {
+    padding: 15px;
+  }
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .afluencia-grid {
+    grid-template-columns: 1fr;
+  }
+  .verify-row input {
+    min-width: 100%;
+  }
+  .btn-row .btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+}
+
+@media (max-width: 460px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .ballot-option {
+    padding: 10px;
+    gap: 9px;
+  }
+  .party-logo {
+    width: 44px;
+    height: 36px;
+  }
 }
