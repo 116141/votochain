@@ -225,10 +225,16 @@ main {
   gap: 18px;
 }
 .card-cabine {
-  max-width: 980px;
+  max-width: 100%;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
+}
+#listaOpcoesBoletim {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+}
+#listaOpcoesBoletim .ballot-option {
+  margin-bottom: 0;
 }
 
 .card {
