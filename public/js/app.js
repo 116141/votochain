@@ -274,6 +274,55 @@ function bindEvents() {
     }
   });
 
+  document.getElementById("btnModeloCsvDGAPE").addEventListener("click", () => {
+    const csvModelo = [
+      "credencial,circuloId",
+      "CV-SS-101,6",
+      "CV-SS-102,6",
+      "CV-SV-101,2",
+      "CV-SL-101,4",
+      "CV-FG-101,9",
+      "CV-EUR-101,12",
+      "CV-AME-101,13"
+    ].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csvModelo], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "modelo_caderno_dgape.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("btnImportarCsvDGAPE").addEventListener("click", async () => {
+    const input = document.getElementById("arquivoCsvDGAPE");
+    const msg = document.getElementById("msgImportarDgape");
+    msg.innerHTML = "";
+    const file = input.files && input.files[0];
+    if (!file) {
+      msg.innerHTML = `<div class="msg-err">Selecione primeiro um ficheiro CSV (.csv ou .txt).</div>`;
+      return;
+    }
+    try {
+      const texto = await file.text();
+      const linhas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const registos = [];
+      for (const linha of linhas) {
+        if (/^credencial[,;]/i.test(linha)) continue;
+        const partes = linha.split(/[,;]/).map(p => p.trim());
+        if (partes[0]) {
+          registos.push({ credencial: partes[0], circuloId: Number(partes[1]) || 6 });
+        }
+      }
+      const res = await api.importarLoteDGAPE(registos);
+      msg.innerHTML = `<div class="msg-ok">Lote importado (RF03): ${res.importados} eleitores registados (${res.ignorados} ignorados • ${res.gasUsed.toLocaleString("pt-PT")} gas).</div>`;
+      input.value = "";
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
+
   // Registo de novas eleições e associação de partidos/candidatos (CNE)
   document.getElementById("btnCriarEleicao").addEventListener("click", async () => {
     const nome = document.getElementById("novaEleicaoNome").value.trim();
@@ -366,6 +415,22 @@ function bindEvents() {
       const tipo = document.getElementById("seletorTipoEleicao").value;
       const res = await api.reiniciarEleicao(tipo);
       msg.innerHTML = `<div class="msg-ok">Eleição reiniciada com sucesso para o estado Configurada (pronta a abrir).</div>`;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
+
+  document.getElementById("btnResetTotalBD").addEventListener("click", async () => {
+    if (!confirm("Tem a certeza que pretende limpar TODA a base de dados? Todos os votos, ocorrências e eleições criadas serão apagados em todos os dispositivos.")) {
+      return;
+    }
+    const msg = document.getElementById("msgCne");
+    msg.innerHTML = "";
+    try {
+      const res = await api.resetTotalBD();
+      document.getElementById("reciboEleitorBox").classList.add("hidden");
+      msg.innerHTML = `<div class="msg-ok">Base de dados limpa (Reset Total concluído e sincronizado na cloud)! Todas as eleições voltaram ao estado inicial.</div>`;
       renderEstadoGlobal(res.estado);
     } catch (err) {
       msg.innerHTML = `<div class="msg-err">${err.message}</div>`;

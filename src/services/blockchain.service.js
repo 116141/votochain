@@ -203,6 +203,39 @@ async function reiniciarEleicaoAtual(tipoChave) {
   return obterEstadoCompleto();
 }
 
+async function resetTotalBD() {
+  instancias = {};
+  for (const chave of CHAVES_ELEICOES) {
+    await criarInstanciaEleicao(chave);
+  }
+  tipoSelecionado = "legislativas";
+  return obterEstadoCompleto();
+}
+
+async function importarLoteDGAPE(registos) {
+  const inst = getAtual();
+  if (!Array.isArray(registos) || registos.length === 0) {
+    throw new Error("Nenhum registo válido encontrado no ficheiro CSV.");
+  }
+  let importados = 0;
+  let ignorados = 0;
+  let gasTotal = 0;
+  for (const item of registos) {
+    const clean = String(item.credencial || "").trim().toUpperCase();
+    if (!clean || inst.cadernoEleitoral.some(c => c.codigo === clean)) {
+      ignorados++;
+      continue;
+    }
+    const res = await registarEleitorDGAPE(clean, item.circuloId || 1);
+    gasTotal += res.gasUsed;
+    importados++;
+  }
+  if (importados === 0) {
+    throw new Error(`Nenhuma credencial nova importada (${ignorados} duplicadas ou inválidas).`);
+  }
+  return { importados, ignorados, gasUsed: gasTotal };
+}
+
 async function criarNovaEleicao({ nome, tipoRegra }) {
   const cleanNome = String(nome || "").trim();
   if (!cleanNome) throw new Error("Indique o nome da nova eleição.");
@@ -758,6 +791,8 @@ module.exports = {
   inicializarEleicao,
   selecionarEleicao,
   reiniciarEleicaoAtual,
+  resetTotalBD,
+  importarLoteDGAPE,
   criarNovaEleicao,
   adicionarCandidatoEleicao,
   sortearOrdemBoletim,

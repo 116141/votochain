@@ -427,6 +427,21 @@ export const demoEngine = {
     return { ok: true, estado: buildEstado(db.instancias[alvo]) };
   },
 
+  async resetTotalBD() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    db = {
+      versao: 2,
+      instancias: {
+        legislativas: criarInstancia("legislativas"),
+        presidenciais: criarInstancia("presidenciais"),
+        autarquicas: criarInstancia("autarquicas")
+      }
+    };
+    selecionadaLocal = "legislativas";
+    await syncPush();
+    return { ok: true, estado: buildEstado(db.instancias.legislativas) };
+  },
+
   async criarEleicao({ nome, tipoRegra }) {
     await syncPull();
     const cleanNome = String(nome || "").trim();
@@ -617,6 +632,38 @@ export const demoEngine = {
     });
     await syncPush();
     return { ok: true, gasUsed, estado: buildEstado(inst) };
+  },
+
+  async importarLoteDGAPE(registos) {
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
+    if (inst.estadoIdx > 1) throw new Error("Importação de caderno encerrada após abertura da eleição.");
+    if (!Array.isArray(registos) || registos.length === 0) {
+      throw new Error("Nenhum registo válido encontrado no ficheiro CSV.");
+    }
+    let importados = 0;
+    let ignorados = 0;
+    for (const item of registos) {
+      const clean = String(item.credencial || "").trim().toUpperCase();
+      if (!clean || inst.caderno.some(c => c.codigo === clean)) {
+        ignorados++;
+        continue;
+      }
+      const circ = CIRCULOS_CV.find(c => c.id === Number(item.circuloId)) || CIRCULOS_CV[0];
+      inst.caderno.unshift({ codigo: clean, circuloId: circ.id, circuloNome: circ.nome, tipo: circ.tipo, jaVotou: false });
+      importados++;
+    }
+    if (importados === 0) throw new Error(`Nenhuma credencial nova importada (${ignorados} duplicadas ou inválidas).`);
+    const gasUsed = importados * 25274;
+    inst.logs.unshift({
+      hora: new Date().toLocaleTimeString("pt-PT"),
+      ator: "DGAPE",
+      acao: `registarCredenciaisEmLote(${importados} eleitores CSV — RF03)`,
+      gas: gasUsed,
+      txHash: "0x" + toHex(randBytes(32))
+    });
+    await syncPush();
+    return { ok: true, importados, ignorados, gasUsed, estado: buildEstado(inst) };
   },
 
   async acaoCNE(acao) {

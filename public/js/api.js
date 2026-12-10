@@ -50,6 +50,11 @@ export const api = {
       () => request("/api/eleicao/reiniciar", { method: "POST", body: JSON.stringify({ tipo }) }),
       () => demoEngine.reiniciarEleicao(tipo)
     ),
+  resetTotalBD: () =>
+    callOrFallback(
+      () => request("/api/admin/reset-total", { method: "POST", body: "{}" }),
+      () => demoEngine.resetTotalBD()
+    ),
   criarEleicao: (nome, tipoRegra) =>
     callOrFallback(
       () => request("/api/eleicao/criar", { method: "POST", body: JSON.stringify({ nome, tipoRegra }) }),
@@ -75,6 +80,11 @@ export const api = {
     callOrFallback(
       () => request("/api/dgape/registar", { method: "POST", body: JSON.stringify({ credencial, circuloId }) }),
       () => demoEngine.registarDGAPE(credencial, circuloId)
+    ),
+  importarLoteDGAPE: (registos) =>
+    callOrFallback(
+      () => request("/api/dgape/importar-lote", { method: "POST", body: JSON.stringify({ registos }) }),
+      () => demoEngine.importarLoteDGAPE(registos)
     ),
   acaoCNE: (acao) =>
     callOrFallback(

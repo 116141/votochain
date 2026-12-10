@@ -40,6 +40,11 @@ async function handleApiRoute(req, res, urlObj) {
       return sendJson(res, 200, { ok: true, estado });
     }
 
+    if (req.method === "POST" && pathname === "/api/admin/reset-total") {
+      const estado = await blockchain.resetTotalBD();
+      return sendJson(res, 200, { ok: true, estado });
+    }
+
     if (req.method === "POST" && pathname === "/api/eleicao/criar") {
       const body = await readJsonBody(req);
       const estado = await blockchain.criarNovaEleicao(body);
@@ -81,6 +86,12 @@ async function handleApiRoute(req, res, urlObj) {
       if (!credencial) return sendJson(res, 400, { erro: "Código de credencial obrigatório." });
       const resReg = await blockchain.registarEleitorDGAPE(credencial, circuloId);
       return sendJson(res, 200, { ok: true, ...resReg, estado: await blockchain.obterEstadoCompleto() });
+    }
+
+    if (req.method === "POST" && pathname === "/api/dgape/importar-lote") {
+      const { registos } = await readJsonBody(req);
+      const resImp = await blockchain.importarLoteDGAPE(registos);
+      return sendJson(res, 200, { ok: true, ...resImp, estado: await blockchain.obterEstadoCompleto() });
     }
 
     if (req.method === "POST" && pathname === "/api/admin/acao") {

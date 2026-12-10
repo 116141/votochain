@@ -171,6 +171,17 @@
 
           <button type="button" class="btn" id="btnRegistarDGAPE">Registar Eleitor</button>
           <div id="msgDgape" aria-live="polite"></div>
+
+          <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;" />
+          <h3>Importar Caderno em Lote (CSV — RF03)</h3>
+          <p class="hint-text">Formato CSV: <code>credencial,circuloId</code> (ex.: <code>CV-SS-101,6</code> — 1 a 13).</p>
+          <label for="arquivoCsvDGAPE" class="sr-only">Ficheiro CSV de eleitores</label>
+          <input type="file" id="arquivoCsvDGAPE" accept=".csv,.txt" />
+          <div class="btn-row">
+            <button type="button" class="btn btn-success" id="btnImportarCsvDGAPE">Importar Lote CSV</button>
+            <button type="button" class="btn btn-secondary" id="btnModeloCsvDGAPE">Descarregar Modelo CSV</button>
+          </div>
+          <div id="msgImportarDgape" aria-live="polite"></div>
           <p class="hint-text mt-12">Disponível enquanto a eleição estiver <strong>Configurada</strong> (antes da abertura).</p>
         </div>
 
@@ -216,7 +227,8 @@
           <button type="button" class="btn" id="btnRetomar" data-cne-acao="retomar">Retomar</button>
           <button type="button" class="btn btn-danger" id="btnEncerrar" data-cne-acao="encerrar">Encerrar Votação</button>
           <button type="button" class="btn btn-purple" id="btnIniciarApur" data-cne-acao="iniciar_apuramento">Iniciar Apuramento</button>
-          <button type="button" class="btn btn-secondary" id="btnReiniciarEleicao">Reiniciar</button>
+          <button type="button" class="btn btn-secondary" id="btnReiniciarEleicao">Reiniciar Eleição</button>
+          <button type="button" class="btn btn-danger" id="btnResetTotalBD">Limpar BD (Reset Total)</button>
         </div>
         <div id="msgCne" aria-live="polite"></div>
       </div>
