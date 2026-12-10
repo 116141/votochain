@@ -1,0 +1,12 @@
+# Ignorar backend Hardhat no deploy estático da Vercel (evita tentativa de empacotar server.js como Serverless Function)
+server.js
+src/
+contracts/
+test/
+hardhat.config.js
+package.json
+package-lock.json
+resultados_CT01_CT15.json
+node_modules/
+artifacts/
+cache/
