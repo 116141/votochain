@@ -233,13 +233,16 @@ function bindEvents() {
   });
 
   // Portal Eleitor
-  document.getElementById("chipsCredenciais").addEventListener("click", (e) => {
+  const onChipClick = (e) => {
     const chip = e.target.closest(".chip");
     if (chip && chip.dataset.cred) {
       document.getElementById("credencial-input").value = chip.dataset.cred;
       cancelarConfirmacaoVoto();
     }
-  });
+  };
+  document.getElementById("chipsCredenciais").addEventListener("click", onChipClick);
+  const chipsPrinc = document.getElementById("chipsCredenciaisPrincipais");
+  if (chipsPrinc) chipsPrinc.addEventListener("click", onChipClick);
   document.getElementById("btnVotar").addEventListener("click", abrirConfirmacaoVoto);
   document.getElementById("btnConfirmarVoto").addEventListener("click", submeterVoto);
   document.getElementById("btnCancelarVoto").addEventListener("click", cancelarConfirmacaoVoto);
@@ -250,6 +253,8 @@ function bindEvents() {
       document.getElementById("inputVerificarHash").value = btn.dataset.verifyHash;
       abrirPortal("auditoria");
       verificarReciboE2E();
+      const cardVer = document.getElementById("cardVerificarRecibo");
+      if (cardVer) cardVer.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
 

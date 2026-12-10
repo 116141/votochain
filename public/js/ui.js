@@ -31,6 +31,24 @@ const LABELS_ELEICOES = {
   autarquicas: "Autárquicas Praia"
 };
 
+function obterProximoPasso(st) {
+  if (st.estado === "Criada") {
+    return st.candidatos.length < 2
+      ? "Próximo passo (CNE): Adicionar pelo menos 2 candidaturas e selar o boletim."
+      : "Próximo passo (CNE): Sortear ordem (opcional) e Selar Boletim para passar a Configurada.";
+  }
+  if (st.estado === "Configurada") return "Próximo passo (CNE): Abrir Eleição para iniciar a votação.";
+  if (st.estado === "Aberta") return "Votação em curso — os eleitores podem votar na Cabine. Quando terminar, Encerrar Votação.";
+  if (st.estado === "Pausada") return "Votação temporariamente suspensa — Retomar ou Encerrar Votação.";
+  if (st.estado === "Encerrada") return "Próximo passo (CNE): Iniciar Apuramento para ativar Mix-Net e Guardiões.";
+  if (st.estado === "EmApuramento") {
+    if (!st.mixNet.executada && st.totalBoletins > 0) return "Próximo passo (CNE): Embaralhar Urna (Mix-Net) e aprovar 2 de 3 Guardiões.";
+    if (!st.guardioes.quorumAtingido) return `Próximo passo (CNE): Aprovar fragmentos de pelo menos ${st.guardioes.quorum} Guardiões (${st.guardioes.aprovacoes}/${st.guardioes.quorum}).`;
+    return "Quórum atingido! Próximo passo (CNE): Clicar em Apurar e Publicar Resultados.";
+  }
+  return "Eleição concluída — Resultados Oficiais e Edital PDF disponíveis em Auditoria & Resultados.";
+}
+
 function renderCabecalhoEKpis(st) {
   document.getElementById("subtituloEleicao").textContent = LABELS_ELEICOES[st.tipoEleicao] || st.tituloEleicao;
   document.getElementById("regraEleicaoTexto").textContent = st.regraEleicao;
@@ -55,6 +73,19 @@ function renderCabecalhoEKpis(st) {
   else if (st.estado === "EmApuramento") badge.classList.add("apuramento");
   else if (st.estado === "ResultadosPublicados") badge.classList.add("publicados");
 
+  // Indicadores nos separadores
+  const dotCabine = document.getElementById("dotCabineAberta");
+  if (dotCabine) dotCabine.classList.toggle("hidden", st.estado !== "Aberta");
+  const badgeRes = document.getElementById("badgeResultadosProntos");
+  if (badgeRes) badgeRes.classList.toggle("hidden", st.estado !== "ResultadosPublicados");
+
+  // Ciclo de vida global no topo
+  const proximoPasso = obterProximoPasso(st);
+  const topHint = document.getElementById("cicloProximoPassoTop");
+  if (topHint) topHint.textContent = proximoPasso;
+  const guiaCne = document.getElementById("guiaProximoPassoCNE");
+  if (guiaCne) guiaCne.textContent = proximoPasso;
+
   document.getElementById("kpiEleitores").textContent = st.totalEleitores;
   document.getElementById("kpiBoletins").textContent = st.totalBoletins;
   document.getElementById("kpiGuardioes").textContent = `${st.guardioes.aprovacoes} / ${st.guardioes.quorum}`;
@@ -63,13 +94,18 @@ function renderCabecalhoEKpis(st) {
 
 function renderPortalEleitor(st) {
   const amostras = st.cadernoResumo.filter((_, i) => i < 5 || i % 2 === 1).slice(0, 16);
-  document.getElementById("chipsCredenciais").innerHTML = amostras
-    .map(c => `
+  const chipHtml = c => `
       <button type="button" class="chip ${c.jaVotou ? "usado" : ""}" data-cred="${c.codigo}" title="${c.circuloNome} (${c.tipo})">
         ${c.codigo} <span>(${c.circuloNome.split(" ")[0]})</span>
       </button>
-    `)
-    .join("");
+    `;
+  const principaisEl = document.getElementById("chipsCredenciaisPrincipais");
+  if (principaisEl) {
+    principaisEl.innerHTML = amostras.slice(0, 4).map(chipHtml).join("");
+    document.getElementById("chipsCredenciais").innerHTML = amostras.slice(4).map(chipHtml).join("");
+  } else {
+    document.getElementById("chipsCredenciais").innerHTML = amostras.map(chipHtml).join("");
+  }
 
   const atualChecked = document.querySelector('input[name="votoOpcao"]:checked')?.value || "1";
   document.getElementById("listaOpcoesBoletim").innerHTML =
@@ -165,6 +201,9 @@ function renderPortalCNE(st) {
   document.getElementById("avisoBoletimSelado").classList.toggle("hidden", emCriacao);
   document.getElementById("btnSortearBoletim").disabled = !emCriacao || st.candidatos.length < 2;
   document.getElementById("btnSelarBoletim").disabled = !emCriacao || st.candidatos.length < 2;
+
+  const detGestao = document.getElementById("detalhesGestaoEleicoes");
+  if (detGestao && emCriacao) detGestao.open = true;
 
   document.getElementById("listaCandidatosCNE").innerHTML =
     st.candidatos.length === 0
@@ -338,6 +377,11 @@ function renderResultadosOficiais(st) {
       regraEfetiva === "presidenciais"
         ? "Resultados Oficiais — Presidenciais (Maioria Absoluta)"
         : "Resultados Oficiais & Método de d'Hondt";
+  }
+
+  const cardRes = document.getElementById("cardResultadosOficiais");
+  if (cardRes) {
+    cardRes.classList.toggle("resultados-destaque", st.estado === "ResultadosPublicados");
   }
 
   const resBox = document.getElementById("painelResultadosOficiais");
