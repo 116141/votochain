@@ -222,7 +222,7 @@ async function importarLoteDGAPE(registos) {
   let gasTotal = 0;
   for (const item of registos) {
     const clean = String(item.credencial || "").trim().toUpperCase();
-    if (!clean || inst.cadernoEleitoral.some(c => c.codigo === clean)) {
+    if (!clean || inst.cadernoDGAPE.some(c => c.codigo === clean)) {
       ignorados++;
       continue;
     }
