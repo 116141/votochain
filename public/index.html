@@ -310,7 +310,9 @@
           <label for="inputVerificarHash" class="sr-only">Hash do recibo para verificação</label>
           <input type="text" id="inputVerificarHash" placeholder="Cole o hash do seu recibo (0x...)" />
           <button type="button" class="btn" id="btnVerificarE2E">Verificar o Meu Recibo</button>
-          <button type="button" class="btn btn-outline" id="btnDescarregarAta">Descarregar Ata Oficial</button>
+          <button type="button" class="btn btn-success" id="btnEditalPDF">Edital Oficial (PDF)</button>
+          <button type="button" class="btn btn-secondary" id="btnExportarCSV">Exportar Mapa (CSV)</button>
+          <button type="button" class="btn btn-outline" id="btnDescarregarAta">Ata Digital (JSON)</button>
         </div>
         <div id="resultadoVerificacaoE2E" class="mt-12" aria-live="polite"></div>
       </div>
@@ -319,6 +321,34 @@
         <h2 id="tituloResultadosOficiais">Resultados Oficiais</h2>
         <div id="painelResultadosOficiais">
           <p class="desc"><em>Disponíveis após o encerramento da votação e apuramento pela CNE.</em></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Livro de Ocorrências, Reclamações e Protestos (Art. 100.º CRCV)</h2>
+        <p class="desc">Delegados de lista e observadores podem registar reclamações ou incidentes para inclusão na Ata e no Edital Oficial.</p>
+        <div class="grid-2">
+          <div>
+            <label for="ocorrenciaAutor">Entidade / Delegado</label>
+            <input type="text" id="ocorrenciaAutor" placeholder="Ex.: Delegado Lista PAICV / Observador Uni-CV" />
+            <label for="ocorrenciaTipo">Tipo de Registo</label>
+            <select id="ocorrenciaTipo">
+              <option value="Observação">Observação</option>
+              <option value="Reclamação">Reclamação</option>
+              <option value="Protesto">Protesto</option>
+              <option value="Incidente Operacional">Incidente Operacional (RF18)</option>
+            </select>
+            <label for="ocorrenciaDesc">Descrição da Ocorrência</label>
+            <input type="text" id="ocorrenciaDesc" placeholder="Descreva o facto observado para constar em ata..." />
+            <button type="button" class="btn" id="btnRegistarOcorrencia">Registar na Ata</button>
+            <div id="msgOcorrencia" aria-live="polite"></div>
+          </div>
+          <div>
+            <h3>Registos na Ata da Eleição</h3>
+            <div id="listaOcorrenciasBox">
+              <p class="hint-text">Nenhuma ocorrência ou protesto registado.</p>
+            </div>
+          </div>
         </div>
       </div>
 

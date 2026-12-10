@@ -115,6 +115,7 @@ async function criarInstanciaEleicao(tipoChave, opcoesCustom = null) {
     resultadoDetalhado: null,
     cadernoDGAPE: [],
     logsTransacoes: [],
+    ocorrencias: [],
     ultimoFluxoVoto: null
   };
 
@@ -412,6 +413,7 @@ async function obterEstadoCompleto() {
     resultadoDetalhado: inst.resultadoDetalhado,
     hashEvidenciaApuramento: await votoChain.hashEvidenciaApuramento(),
     ultimoFluxoVoto: inst.ultimoFluxoVoto,
+    ocorrencias: inst.ocorrencias || [],
     logs: inst.logsTransacoes.slice(0, 30)
   };
 }
@@ -733,6 +735,25 @@ async function verificarReciboE2E(hashRaw) {
   return { encontrado: false, mensagem: "Nenhum boletim encontrado na blockchain com esse identificador." };
 }
 
+async function registarOcorrencia({ autor, tipo, descricao }) {
+  const inst = getAtual();
+  const desc = String(descricao || "").trim();
+  if (!desc) throw new Error("Descreva a ocorrência, reclamação ou protesto.");
+  const reg = {
+    id: (inst.ocorrencias?.length || 0) + 1,
+    hora: new Date().toLocaleTimeString("pt-PT"),
+    data: new Date().toLocaleDateString("pt-PT"),
+    autor: String(autor || "Delegado de Lista / Observador").trim(),
+    tipo: String(tipo || "Observação").trim(),
+    descricao: desc,
+    estadoEleicao: ESTADOS_ELEICAO[Number(await inst.votoChain.estadoAtual())]
+  };
+  if (!inst.ocorrencias) inst.ocorrencias = [];
+  inst.ocorrencias.unshift(reg);
+  registarLog(inst, reg.autor, `Livro de Ocorrências [${reg.tipo}]`, 0, "Ata da Mesa");
+  return obterEstadoCompleto();
+}
+
 module.exports = {
   inicializarEleicao,
   selecionarEleicao,
@@ -741,6 +762,7 @@ module.exports = {
   adicionarCandidatoEleicao,
   sortearOrdemBoletim,
   selarConfiguracaoBoletim,
+  registarOcorrencia,
   obterEstadoCompleto,
   submeterVoto,
   simularLoteNacional,

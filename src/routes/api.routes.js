@@ -100,6 +100,12 @@ async function handleApiRoute(req, res, urlObj) {
       return sendJson(res, 200, { ok: true, ...resAp, estado: await blockchain.obterEstadoCompleto() });
     }
 
+    if (req.method === "POST" && pathname === "/api/auditoria/ocorrencia") {
+      const body = await readJsonBody(req);
+      const estado = await blockchain.registarOcorrencia(body);
+      return sendJson(res, 200, { ok: true, estado });
+    }
+
     if (req.method === "GET" && pathname === "/api/auditoria/verificar") {
       const hash = urlObj.searchParams.get("hash");
       const resVer = await blockchain.verificarReciboE2E(hash);
@@ -120,6 +126,7 @@ async function handleApiRoute(req, res, urlObj) {
         comiteGuardioesShamir: estado.guardioes,
         resultadosApurados: estado.resultadoDetalhado,
         hashEvidenciaOnChain: estado.hashEvidenciaApuramento,
+        livroOcorrenciasProtestos: estado.ocorrencias || [],
         boletinsAuditaveis: estado.boletins
       };
       res.writeHead(200, {

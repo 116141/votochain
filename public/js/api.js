@@ -93,6 +93,11 @@ export const api = {
       () => request("/api/auditoria/verificar?hash=" + encodeURIComponent(hash)),
       () => demoEngine.verificarRecibo(hash)
     ),
+  registarOcorrencia: (autor, tipo, descricao) =>
+    callOrFallback(
+      () => request("/api/auditoria/ocorrencia", { method: "POST", body: JSON.stringify({ autor, tipo, descricao }) }),
+      () => demoEngine.registarOcorrencia({ autor, tipo, descricao })
+    ),
   descarregarAta: () => {
     if (modoClientSide) {
       const json = demoEngine.gerarAtaJson();

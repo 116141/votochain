@@ -237,6 +237,22 @@ function renderPortalAuditoria(st) {
   renderAfluenciaTempoReal(st);
   renderResultadosOficiais(st);
 
+  const ocBox = document.getElementById("listaOcorrenciasBox");
+  if (ocBox) {
+    const listaOc = st.ocorrencias || [];
+    ocBox.innerHTML =
+      listaOc.length === 0
+        ? `<p class="hint-text">Nenhuma ocorrência ou protesto registado até ao momento.</p>`
+        : listaOc
+            .map(o => `
+              <div class="mono-box" style="margin:6px 0;font-family:inherit;">
+                <strong>[${o.hora} — ${o.tipo}]</strong> ${o.autor} <span class="pill pill-nac">${o.estadoEleicao}</span><br/>
+                <span>${o.descricao}</span>
+              </div>
+            `)
+            .join("");
+  }
+
   document.getElementById("tabelaBoletins").innerHTML =
     st.boletins.length === 0
       ? `<tr><td colspan="5" class="hint-text">Nenhum boletim cifrado registado ainda.</td></tr>`
@@ -358,8 +374,8 @@ function renderResultadosOficiais(st) {
         <div class="lbl">Abstenção (${abstencao} não votantes)</div>
       </div>
       <div class="kpi">
-        <div class="val">${validos} / ${brancos}</div>
-        <div class="lbl">Votos Válidos / Em Branco</div>
+        <div class="val">${validos} / ${brancos} / 0</div>
+        <div class="lbl">Válidos / Brancos / Nulos (RF10)</div>
       </div>
     </div>
     <h3>Votação Global (Território Nacional + Diáspora)</h3>

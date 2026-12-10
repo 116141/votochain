@@ -4,9 +4,11 @@
 
 import { api } from "./api.js";
 import { renderEstadoGlobal } from "./ui.js";
+import { gerarEditalOficialPDF, exportarMapaCSV } from "./relatorios.js";
 
 let fontScale = 1;
 let perfilAtual = "eleitor";
+let ultimoEstado = null;
 
 function aplicarPerfil(perfil) {
   perfilAtual = perfil === "institucional" ? "institucional" : "eleitor";
@@ -33,6 +35,7 @@ function abrirPortal(nome) {
 async function carregarEstado() {
   try {
     const estado = await api.obterEstado();
+    ultimoEstado = estado;
     renderEstadoGlobal(estado);
   } catch (err) {
     console.error("Erro ao sincronizar estado:", err);
@@ -329,6 +332,30 @@ function bindEvents() {
   // Portal Auditoria E2E
   document.getElementById("btnVerificarE2E").addEventListener("click", verificarReciboE2E);
   document.getElementById("btnDescarregarAta").addEventListener("click", () => api.descarregarAta());
+  document.getElementById("btnEditalPDF").addEventListener("click", async () => {
+    const st = ultimoEstado || (await api.obterEstado());
+    gerarEditalOficialPDF(st);
+  });
+  document.getElementById("btnExportarCSV").addEventListener("click", async () => {
+    const st = ultimoEstado || (await api.obterEstado());
+    exportarMapaCSV(st);
+  });
+  document.getElementById("btnRegistarOcorrencia").addEventListener("click", async () => {
+    const autor = document.getElementById("ocorrenciaAutor").value.trim();
+    const tipo = document.getElementById("ocorrenciaTipo").value;
+    const desc = document.getElementById("ocorrenciaDesc").value.trim();
+    const msg = document.getElementById("msgOcorrencia");
+    msg.innerHTML = "";
+    try {
+      const res = await api.registarOcorrencia(autor, tipo, desc);
+      document.getElementById("ocorrenciaDesc").value = "";
+      msg.innerHTML = `<div class="msg-ok">Ocorrência registada na Ata Oficial e incluída no Edital!</div>`;
+      ultimoEstado = res.estado;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
 }
 
 bindEvents();

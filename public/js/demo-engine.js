@@ -236,6 +236,7 @@ function criarInstancia(chave, customOpts = null) {
     resultadoDetalhado: null,
     hashEvidencia: "0x" + "0".repeat(64),
     ultimoFluxoVoto: null,
+    ocorrencias: [],
     logs: [
       { hora: new Date().toLocaleTimeString("pt-PT"), ator: "DGAPE", acao: "registarCredenciaisComCirculosEmLote(31 eleitores — 13 círculos)", gas: 1124580, txHash: "0x" + toHex(randBytes(32)) },
       { hora: new Date().toLocaleTimeString("pt-PT"), ator: "CNE", acao: `Deploy VotoChainCore (${isCustom ? customOpts.nome : chave})`, gas: 5043752, txHash: "0x" + toHex(randBytes(32)) }
@@ -393,6 +394,7 @@ function buildEstado(inst) {
     resultadoDetalhado: inst.resultadoDetalhado,
     hashEvidenciaApuramento: inst.hashEvidencia,
     ultimoFluxoVoto: inst.ultimoFluxoVoto,
+    ocorrencias: inst.ocorrencias || [],
     logs: inst.logs.slice(0, 30)
   };
 }
@@ -802,6 +804,33 @@ export const demoEngine = {
     return { encontrado: false, mensagem: "Nenhum boletim encontrado com esse identificador." };
   },
 
+  async registarOcorrencia({ autor, tipo, descricao }) {
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
+    const desc = String(descricao || "").trim();
+    if (!desc) throw new Error("Descreva a ocorrência, reclamação ou protesto.");
+    if (!inst.ocorrencias) inst.ocorrencias = [];
+    const reg = {
+      id: inst.ocorrencias.length + 1,
+      hora: new Date().toLocaleTimeString("pt-PT"),
+      data: new Date().toLocaleDateString("pt-PT"),
+      autor: String(autor || "Delegado de Lista / Observador").trim(),
+      tipo: String(tipo || "Observação").trim(),
+      descricao: desc,
+      estadoEleicao: ESTADOS[inst.estadoIdx]
+    };
+    inst.ocorrencias.unshift(reg);
+    inst.logs.unshift({
+      hora: reg.hora,
+      ator: reg.autor,
+      acao: `Livro de Ocorrências [${reg.tipo}]`,
+      gas: 0,
+      txHash: "Ata da Mesa"
+    });
+    await syncPush();
+    return { ok: true, estado: buildEstado(inst) };
+  },
+
   gerarAtaJson() {
     const st = buildEstado(db.instancias[getSelecionada()]);
     return JSON.stringify({
@@ -812,6 +841,7 @@ export const demoEngine = {
       separacaoInstitucional: st.contas,
       resultadosApurados: st.resultadoDetalhado,
       mixNet: st.mixNet,
+      livroOcorrenciasProtestos: st.ocorrencias || [],
       boletinsAuditaveis: st.boletins
     }, null, 2);
   }
