@@ -273,6 +273,7 @@ function bindEvents() {
 
   // Portal Auditoria E2E
   document.getElementById("btnVerificarE2E").addEventListener("click", verificarReciboE2E);
+  document.getElementById("btnDescarregarAta").addEventListener("click", () => api.descarregarAta());
 }
 
 bindEvents();

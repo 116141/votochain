@@ -1,26 +1,96 @@
 /**
  * Cliente HTTP REST da API VotoChain (/api/*)
+ * Deteta automaticamente se existe backend Hardhat local; caso contrário (ex.: deploy estático na Vercel),
+ * delega de forma transparente para o motor criptográfico browser-ready (demo-engine.js).
  */
+
+import { demoEngine } from "./demo-engine.js";
+
+let modoClientSide = null; // null = ainda não detetado, true = Vercel/estático, false = Hardhat local
 
 async function request(url, options = {}) {
   const res = await fetch(url, {
     headers: { "Content-Type": "application/json" },
     ...options
   });
+  const ct = res.headers.get("content-type") || "";
+  if (!ct.includes("application/json")) {
+    throw new Error("BACKEND_UNAVAILABLE");
+  }
   const data = await res.json();
   if (!res.ok) throw new Error(data.erro || "Erro na comunicação com a EVM.");
   return data;
 }
 
+async function callOrFallback(backendFn, clientFn) {
+  if (modoClientSide === true) return clientFn();
+  try {
+    const res = await backendFn();
+    modoClientSide = false;
+    return res;
+  } catch (err) {
+    if (err.message === "BACKEND_UNAVAILABLE" || err.name === "TypeError") {
+      modoClientSide = true;
+      return clientFn();
+    }
+    throw err;
+  }
+}
+
 export const api = {
-  obterEstado: () => request("/api/estado"),
-  selecionarEleicao: (tipo) => request("/api/eleicao/selecionar", { method: "POST", body: JSON.stringify({ tipo }) }),
-  reiniciarEleicao: (tipo) => request("/api/eleicao/reiniciar", { method: "POST", body: JSON.stringify({ tipo }) }),
-  votar: (credencial, candidatoId) => request("/api/votar", { method: "POST", body: JSON.stringify({ credencial, candidatoId }) }),
-  simularLote: () => request("/api/demo/simular-lote", { method: "POST", body: "{}" }),
-  registarDGAPE: (credencial, circuloId) => request("/api/dgape/registar", { method: "POST", body: JSON.stringify({ credencial, circuloId }) }),
-  acaoCNE: (acao) => request("/api/admin/acao", { method: "POST", body: JSON.stringify({ acao }) }),
-  aprovarGuardiao: (guardiaoId) => request("/api/guardiao/aprovar", { method: "POST", body: JSON.stringify({ guardiaoId }) }),
-  apurarFinal: () => request("/api/admin/apurar", { method: "POST", body: "{}" }),
-  verificarRecibo: (hash) => request("/api/auditoria/verificar?hash=" + encodeURIComponent(hash))
+  isClientSide: () => modoClientSide === true,
+  obterEstado: () => callOrFallback(() => request("/api/estado"), () => demoEngine.obterEstado()),
+  selecionarEleicao: (tipo) =>
+    callOrFallback(
+      () => request("/api/eleicao/selecionar", { method: "POST", body: JSON.stringify({ tipo }) }),
+      () => demoEngine.selecionarEleicao(tipo)
+    ),
+  reiniciarEleicao: (tipo) =>
+    callOrFallback(
+      () => request("/api/eleicao/reiniciar", { method: "POST", body: JSON.stringify({ tipo }) }),
+      () => demoEngine.reiniciarEleicao(tipo)
+    ),
+  votar: (credencial, candidatoId) =>
+    callOrFallback(
+      () => request("/api/votar", { method: "POST", body: JSON.stringify({ credencial, candidatoId }) }),
+      () => demoEngine.votar(credencial, candidatoId)
+    ),
+  simularLote: () =>
+    callOrFallback(() => request("/api/demo/simular-lote", { method: "POST", body: "{}" }), () => demoEngine.simularLote()),
+  registarDGAPE: (credencial, circuloId) =>
+    callOrFallback(
+      () => request("/api/dgape/registar", { method: "POST", body: JSON.stringify({ credencial, circuloId }) }),
+      () => demoEngine.registarDGAPE(credencial, circuloId)
+    ),
+  acaoCNE: (acao) =>
+    callOrFallback(
+      () => request("/api/admin/acao", { method: "POST", body: JSON.stringify({ acao }) }),
+      () => demoEngine.acaoCNE(acao)
+    ),
+  aprovarGuardiao: (guardiaoId) =>
+    callOrFallback(
+      () => request("/api/guardiao/aprovar", { method: "POST", body: JSON.stringify({ guardiaoId }) }),
+      () => demoEngine.aprovarGuardiao(guardiaoId)
+    ),
+  apurarFinal: () =>
+    callOrFallback(() => request("/api/admin/apurar", { method: "POST", body: "{}" }), () => demoEngine.apurarFinal()),
+  verificarRecibo: (hash) =>
+    callOrFallback(
+      () => request("/api/auditoria/verificar?hash=" + encodeURIComponent(hash)),
+      () => demoEngine.verificarRecibo(hash)
+    ),
+  descarregarAta: () => {
+    if (modoClientSide) {
+      const json = demoEngine.gerarAtaJson();
+      const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Ata_Eleitoral_VotoChain.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      window.open("/api/auditoria/ata", "_blank");
+    }
+  }
 };
