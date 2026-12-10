@@ -91,8 +91,8 @@ function renderPortalEleitor(st) {
     avisoEl.classList.remove("hidden");
     avisoEl.innerHTML =
       st.estado === "Configurada"
-        ? `<strong>Eleição ainda não aberta:</strong> Aguardando abertura oficial pela CNE. (Para abrir, selecione <em>Perfil: Institucional (CNE / DGAPE)</em> no topo e clique em <strong>Abrir Eleição</strong> no Portal 3.)`
-        : `<strong>Votação indisponível:</strong> Esta eleição encontra-se no estado <strong>${st.estado}</strong>.`;
+        ? `<strong>Eleição fechada:</strong> Aguarda abertura oficial pela CNE.`
+        : `<strong>Votação encerrada:</strong> Estado atual — <strong>${st.estado}</strong>.`;
   } else {
     avisoEl.classList.add("hidden");
   }
@@ -255,10 +255,10 @@ function renderAfluenciaTempoReal(st) {
 
   const badgeSigilo = document.getElementById("badgeSigiloTempoReal");
   if (st.estado === "ResultadosPublicados") {
-    badgeSigilo.textContent = "Eleição Encerrada • Resultados Oficiais Publicados";
+    badgeSigilo.textContent = "Resultados Publicados";
     badgeSigilo.className = "pill pill-nac";
   } else {
-    badgeSigilo.textContent = "Ao Vivo (3s) • Sigilo Intacto (RNF16)";
+    badgeSigilo.textContent = "Ao Vivo • Votos Secretos";
     badgeSigilo.className = "pill pill-ok";
   }
 

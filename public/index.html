@@ -73,19 +73,19 @@
     <section id="portal-eleitor" class="portal-section">
       <div class="grid-2" id="gridEleitor">
         <div class="card card-cabine">
-          <h2>Cabine de Voto Eletrónica (Art. 101.º CRCV)</h2>
-          <p class="desc" id="regraEleicaoTexto">Selecione uma credencial experimental do caderno da DGAPE, escolha a sua lista e submeta o boletim cifrado via Mix-Net.</p>
+          <h2>Cabine de Voto</h2>
+          <p class="desc" id="regraEleicaoTexto">Selecione uma credencial, escolha a sua opção e confirme o voto.</p>
 
           <div id="avisoEleicaoFechada" class="veredito-box hidden"></div>
 
-          <label for="credencial-input">Credencial Eleitoral Experimental (SNIAC / DGAPE)</label>
+          <label for="credencial-input">Credencial Eleitoral</label>
           <input type="text" id="credencial-input" value="CV-SS-001" placeholder="Ex.: CV-SS-001, CV-SV-001, CV-EUR-001" />
 
-          <p class="hint-text"><strong>Atalhos rápidos por Círculo Eleitoral</strong> (clique para preencher):</p>
+          <p class="hint-text">Atalhos por círculo:</p>
           <div class="chip-wrap" id="chipsCredenciais"></div>
 
           <fieldset>
-            <legend>Boletim de Voto Oficial (Simulação Académica)</legend>
+            <legend>Boletim de Voto</legend>
             <div id="listaOpcoesBoletim" role="radiogroup" aria-label="Opções do boletim de voto"></div>
           </fieldset>
 
@@ -143,31 +143,29 @@
     <section id="portal-dgape" class="portal-section hidden">
       <div class="grid-2">
         <div class="card">
-          <h2>DGAPE — Gestão do Caderno Eleitoral (Art. 95.º CRCV)</h2>
-          <p class="desc">Conta institucional separada da CNE (<code id="contaDgapeTxt">0x...</code>). Regista compromissos anónimos de eleitores associados ao respetivo círculo eleitoral.</p>
+          <h2>Registo de Eleitores (DGAPE)</h2>
+          <p class="desc">Conta DGAPE: <code id="contaDgapeTxt">0x...</code></p>
 
-          <label for="novaCredInput">Novo Código de Credencial Experimental</label>
+          <label for="novaCredInput">Código de Credencial</label>
           <input type="text" id="novaCredInput" placeholder="Ex.: CV-SS-003 ou CV-EUR-003" />
 
-          <label for="novoCirculoSelect">Círculo Eleitoral de Cabo Verde (13 Círculos)</label>
+          <label for="novoCirculoSelect">Círculo Eleitoral</label>
           <select id="novoCirculoSelect"></select>
 
           <button type="button" class="btn" id="btnRegistarDGAPE">Registar Eleitor</button>
           <div id="msgDgape" aria-live="polite"></div>
-          <p class="hint-text mt-12">
-            Nota: O contrato inteligente bloqueia novos registos quando a eleição já está <strong>Aberta</strong> (regra de congelamento do caderno eleitoral).
-          </p>
+          <p class="hint-text mt-12">Disponível enquanto a eleição estiver <strong>Configurada</strong> (antes da abertura).</p>
         </div>
 
         <div class="card">
-          <h2>Separação Institucional na EVM</h2>
-          <p class="desc">Cada entidade do ecossistema eleitoral cabo-verdiano opera com a sua própria chave criptográfica:</p>
+          <h2>Contas Institucionais (EVM)</h2>
+          <p class="desc">Separação criptográfica entre órgãos eleitorais:</p>
           <div class="mono-box" id="contasInstitucionaisBox">A carregar contas...</div>
         </div>
       </div>
 
       <div class="card">
-        <h2>Os 13 Círculos Eleitorais de Cabo Verde (66 Nacionais + 6 Diáspora = 72 Deputados)</h2>
+        <h2>13 Círculos Eleitorais de Cabo Verde (72 Deputados)</h2>
         <div class="table-scroll">
           <table>
             <thead>
@@ -189,32 +187,32 @@
     <!-- PORTAL 3: CNE & GUARDIÕES -->
     <section id="portal-cne" class="portal-section hidden">
       <div class="card">
-        <h2>1. Controlo do Ciclo de Vida Formal da Eleição (CNE — Art. 96.º CRCV)</h2>
-        <p class="desc">Conta CNE: <code id="contaCneTxt">0x...</code>. Todas as transições são auditáveis e irreversíveis na blockchain.</p>
+        <h2>1. Ciclo de Vida da Eleição (CNE)</h2>
+        <p class="desc">Conta CNE: <code id="contaCneTxt">0x...</code></p>
 
         <div class="fsm-bar" id="barraFSM"></div>
 
         <div class="btn-row">
           <button type="button" class="btn btn-success" id="btnAbrir" data-cne-acao="abrir">Abrir Eleição</button>
-          <button type="button" class="btn btn-warning" id="btnPausar" data-cne-acao="pausar">Pausar Eleição (CT13)</button>
-          <button type="button" class="btn" id="btnRetomar" data-cne-acao="retomar">Retomar Eleição (CT13)</button>
-          <button type="button" class="btn btn-danger" id="btnEncerrar" data-cne-acao="encerrar">Encerrar Votação (CT07)</button>
-          <button type="button" class="btn btn-purple" id="btnIniciarApur" data-cne-acao="iniciar_apuramento">Iniciar Fase de Apuramento</button>
-          <button type="button" class="btn btn-secondary" id="btnReiniciarEleicao">Reiniciar Esta Eleição</button>
+          <button type="button" class="btn btn-warning" id="btnPausar" data-cne-acao="pausar">Pausar</button>
+          <button type="button" class="btn" id="btnRetomar" data-cne-acao="retomar">Retomar</button>
+          <button type="button" class="btn btn-danger" id="btnEncerrar" data-cne-acao="encerrar">Encerrar Votação</button>
+          <button type="button" class="btn btn-purple" id="btnIniciarApur" data-cne-acao="iniciar_apuramento">Iniciar Apuramento</button>
+          <button type="button" class="btn btn-secondary" id="btnReiniciarEleicao">Reiniciar</button>
         </div>
         <div id="msgCne" aria-live="polite"></div>
       </div>
 
       <div class="card">
-        <h2>2. Rede de Mistura Verificável (Mix-Net de 3 Relays — Camada 3)</h2>
-        <p class="desc">Na fase <code>EmApuramento</code>, os boletins cifrados são embaralhados por 3 relays independentes (Praia &rarr; Mindelo &rarr; Diáspora), gerando uma prova criptográfica registada on-chain.</p>
-        <button type="button" class="btn btn-purple" id="btnMixNet" data-cne-acao="executar_mixnet">Executar Embaralhamento Mix-Net (3 Rondas) &amp; Registar Prova On-Chain</button>
+        <h2>2. Rede de Mistura (Mix-Net • 3 Relays)</h2>
+        <p class="desc">Embaralhamento verificável (Praia &rarr; Mindelo &rarr; Diáspora) com prova selada on-chain.</p>
+        <button type="button" class="btn btn-purple" id="btnMixNet" data-cne-acao="executar_mixnet">Embaralhar Urna (Mix-Net)</button>
         <div id="resultadoMixNetBox" class="mt-12"></div>
       </div>
 
       <div class="card">
-        <h2>3. Cerimónia de Chaves de Limiar — Partilha de Segredos de Shamir (2-de-3 em GF(256))</h2>
-        <p class="desc">Pelo menos <strong>2 dos 3 Guardiões</strong> devem aprovar on-chain e submeter o seu fragmento criptográfico para reconstruir a chave AES-256 por Interpolação de Lagrange.</p>
+        <h2>3. Comité de Guardiões (Shamir 2-de-3)</h2>
+        <p class="desc">São necessários pelo menos <strong>2 de 3 Guardiões</strong> para reconstruir a chave de decifragem.</p>
 
         <div class="guardian-grid" id="gridGuardioes"></div>
 
@@ -230,10 +228,10 @@
     <section id="portal-auditoria" class="portal-section hidden">
       <div class="card">
         <div class="card-header-flex">
-          <h2>Afluência em Tempo Real por Ilha e Diáspora (13 Círculos)</h2>
-          <span id="badgeSigiloTempoReal" class="pill pill-ok">Ao Vivo (3s) • Sigilo Intacto (RNF16)</span>
+          <h2>Afluência em Tempo Real</h2>
+          <span id="badgeSigiloTempoReal" class="pill pill-ok">Ao Vivo &bull; Votos Secretos</span>
         </div>
-        <p class="desc">Acompanhamento público da participação eleitoral em Cabo Verde (9 ilhas habitadas + 3 círculos da Diáspora) em tempo real, <strong>sem revelar a intenção de voto</strong> antes do encerramento das urnas.</p>
+        <p class="desc">Participação por círculo eleitoral (9 ilhas e Diáspora), sem revelar resultados parciais.</p>
         <div class="kpi-grid">
           <div class="kpi">
             <div class="val" id="afluenciaGlobalPct">0%</div>
@@ -241,11 +239,11 @@
           </div>
           <div class="kpi kpi-abstencao">
             <div class="val" id="abstencaoGlobalPct">100%</div>
-            <div class="lbl" id="abstencaoGlobalTxt">Abstenção Atual (0 / 0)</div>
+            <div class="lbl" id="abstencaoGlobalTxt">Abstenção (0 / 0)</div>
           </div>
           <div class="kpi kpi-nacional">
             <div class="val" id="afluenciaNacionalPct">0%</div>
-            <div class="lbl" id="afluenciaNacionalTxt">Território Nacional — 10 Círculos (0 / 0)</div>
+            <div class="lbl" id="afluenciaNacionalTxt">Nacional — 10 Círculos (0 / 0)</div>
           </div>
           <div class="kpi kpi-diaspora">
             <div class="val" id="afluenciaDiasporaPct">0%</div>
@@ -256,11 +254,11 @@
       </div>
 
       <div class="card">
-        <h2>Verificação Individual E2E (<em>Recorded-as-Cast</em>)</h2>
-        <p class="desc">Qualquer cidadão ou observador (Art. 100.º CRCV) pode colar o seu <code>compromissoHash</code> ou <code>nullifierHash</code> para confirmar a integridade do boletim na blockchain.</p>
+        <h2>Verificar Recibo de Voto</h2>
+        <p class="desc">Confirme que o seu boletim foi registado na blockchain sem revelar a sua escolha.</p>
         <div class="verify-row">
           <label for="inputVerificarHash" class="sr-only">Hash do recibo para verificação</label>
-          <input type="text" id="inputVerificarHash" placeholder="Cole o compromissoHash (0x...) ou nullifierHash (0x...)" />
+          <input type="text" id="inputVerificarHash" placeholder="Cole o hash do seu recibo (0x...)" />
           <button type="button" class="btn" id="btnVerificarE2E">Verificar o Meu Recibo</button>
           <a class="btn btn-outline" href="/api/auditoria/ata" target="_blank">Descarregar Ata Oficial</a>
         </div>
@@ -268,21 +266,21 @@
       </div>
 
       <div class="card">
-        <h2 id="tituloResultadosOficiais">Resultados Oficiais Apurados</h2>
+        <h2 id="tituloResultadosOficiais">Resultados Oficiais</h2>
         <div id="painelResultadosOficiais">
-          <p class="desc"><em>Resultados selados para garantir equidade eleitoral (RNF16).</em></p>
+          <p class="desc"><em>Disponíveis após o encerramento da votação e apuramento pela CNE.</em></p>
         </div>
       </div>
 
       <div class="card">
-        <h2>Boletins Cifrados na Blockchain (Urna Pública Anónima)</h2>
+        <h2>Boletins Cifrados na Blockchain</h2>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
                 <th>#</th>
                 <th>Círculo</th>
-                <th>NullifierHash (Anónimo)</th>
+                <th>NullifierHash</th>
                 <th>Compromisso (keccak256)</th>
                 <th>Tamanho</th>
               </tr>
@@ -293,7 +291,7 @@
       </div>
 
       <div class="card">
-        <h2>Registo Imutável de Transações EVM &amp; Consumo Real de Gas</h2>
+        <h2>Registo de Transações (EVM)</h2>
         <div class="table-scroll">
           <table>
             <thead>
