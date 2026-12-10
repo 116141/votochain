@@ -204,7 +204,7 @@ async function reiniciarEleicaoAtual(tipoChave) {
 }
 
 async function resetTotalBD() {
-  instancias = {};
+  for (const k of Object.keys(instancias)) delete instancias[k];
   for (const chave of CHAVES_ELEICOES) {
     await criarInstanciaEleicao(chave);
   }
