@@ -10,11 +10,9 @@
   <a href="#conteudo-principal" class="skip-link">Saltar para o conteúdo principal</a>
 
   <div class="academic-bar" role="region" aria-label="Aviso Académico e Acessibilidade">
-    <div>
-      <strong>Protótipo Académico Uni-CV / FCT</strong> — Simulação baseada em dados públicos oficiais da CNE (Eleições CV 2024–2026) com credenciais de eleitores fictícias (sem valor vinculativo). CRCV Arts. 95.º, 96.º, 100.º, 101.º.
-    </div>
+    <div><strong>Uni-CV / FCT</strong> &bull; Protótipo Académico (Dados Fictícios)</div>
     <div class="a11y-controls">
-      <span>WCAG 2.1:</span>
+      <span>Acessibilidade:</span>
       <button type="button" class="a11y-btn" id="btnFonteMenos" aria-label="Reduzir tamanho do texto">A-</button>
       <button type="button" class="a11y-btn" id="btnFonteMais" aria-label="Aumentar tamanho do texto">A+</button>
       <button type="button" class="a11y-btn" id="btnContraste" aria-label="Alternar modo de alto contraste">Alto Contraste</button>
@@ -23,21 +21,21 @@
 
   <header role="banner">
     <div class="header-inner">
-      <div>
-        <h1>VotoChain v2.0 — Sistema de Votação Eletrónica em Blockchain para Cabo Verde</h1>
-        <p id="subtituloEleicao">A carregar contrato VotoChainCore.sol na Hardhat EVM...</p>
+      <div class="brand-block">
+        <h1>VotoChain</h1>
+        <p id="subtituloEleicao">Cabo Verde</p>
       </div>
       <div class="header-right">
         <label for="seletorPerfil" class="sr-only">Perfil de Acesso</label>
         <select id="seletorPerfil" class="election-select">
-          <option value="eleitor">Perfil: Eleitor (Público)</option>
-          <option value="institucional">Perfil: Institucional (CNE / DGAPE)</option>
+          <option value="eleitor">Perfil: Eleitor</option>
+          <option value="institucional">Perfil: CNE / DGAPE</option>
         </select>
         <label for="seletorTipoEleicao" class="sr-only">Tipo de Eleição</label>
         <select id="seletorTipoEleicao" class="election-select">
-          <option value="legislativas">Legislativas CV 2026 (17 Mai • 72 Dep. • 13 Círculos)</option>
-          <option value="presidenciais">Presidenciais CV 2026 (15 Nov • 6 Candidatos • 1.ª/2.ª Volta)</option>
-          <option value="autarquicas">Autárquicas Praia (9 Vereadores • d'Hondt)</option>
+          <option value="legislativas">Legislativas 2026</option>
+          <option value="presidenciais">Presidenciais 2026</option>
+          <option value="autarquicas">Autárquicas Praia</option>
         </select>
         <span id="badgeEstado" class="badge-estado">A ligar...</span>
       </div>
@@ -48,27 +46,27 @@
     <section class="kpi-grid" aria-label="Indicadores em Tempo Real da Blockchain">
       <div class="kpi">
         <div class="val" id="kpiEleitores">0</div>
-        <div class="lbl">Eleitores Registados (DGAPE — 13 Círculos)</div>
+        <div class="lbl">Eleitores Inscritos</div>
       </div>
       <div class="kpi">
         <div class="val" id="kpiBoletins">0</div>
-        <div class="lbl">Boletins Cifrados On-Chain (AES-256-GCM)</div>
+        <div class="lbl">Votos na Urna</div>
       </div>
       <div class="kpi">
         <div class="val" id="kpiGuardioes">0 / 2</div>
-        <div class="lbl">Quórum Shamir (Comité de Guardiões)</div>
+        <div class="lbl">Quórum Guardiões</div>
       </div>
       <div class="kpi">
         <div class="val kpi-mono" id="kpiContrato">0x...</div>
-        <div class="lbl">Contrato VotoChainCore.sol (EVM Hardhat)</div>
+        <div class="lbl">Contrato EVM</div>
       </div>
     </section>
 
     <nav class="tabs" role="tablist" aria-label="Portais Institucionais VotoChain">
-      <button type="button" class="tab-btn active" role="tab" data-portal="eleitor">1. Portal do Eleitor (9 Ilhas + Diáspora)</button>
-      <button type="button" class="tab-btn hidden" role="tab" data-portal="dgape" data-role="institucional">2. Portal DGAPE (Recenseamento • Art. 95.º)</button>
-      <button type="button" class="tab-btn hidden" role="tab" data-portal="cne" data-role="institucional">3. Portal CNE &amp; Guardiões (Mix-Net + Shamir 2-de-3)</button>
-      <button type="button" class="tab-btn" role="tab" data-portal="auditoria">4. Auditoria Pública E2E &amp; Resultados</button>
+      <button type="button" class="tab-btn active" role="tab" data-portal="eleitor">Cabine de Voto</button>
+      <button type="button" class="tab-btn hidden" role="tab" data-portal="dgape" data-role="institucional">DGAPE (Recenseamento)</button>
+      <button type="button" class="tab-btn hidden" role="tab" data-portal="cne" data-role="institucional">CNE &amp; Guardiões</button>
+      <button type="button" class="tab-btn" role="tab" data-portal="auditoria">Auditoria &amp; Resultados</button>
     </nav>
 
     <!-- PORTAL 1: ELEITOR -->

@@ -103,8 +103,8 @@ button:focus, input:focus, select:focus, a:focus {
 header {
   background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
   color: #FFFFFF;
-  padding: 18px 24px;
-  border-bottom: 4px solid var(--accent);
+  padding: 13px 24px;
+  border-bottom: 3px solid var(--accent);
 }
 
 .header-inner {
@@ -114,11 +114,12 @@ header {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px;
 }
 
-header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.01em; }
-header p { margin: 4px 0 0; font-size: 0.88rem; opacity: 0.92; }
+.brand-block { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+header p { margin: 0; font-size: 0.9rem; opacity: 0.88; }
 
 .header-right {
   display: flex;

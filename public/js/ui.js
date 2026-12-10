@@ -26,25 +26,25 @@ export function renderEstadoGlobal(st) {
 }
 
 const LABELS_ELEICOES = {
-  legislativas: "Legislativas CV 2026 (17 Mai • 72 Dep.)",
-  presidenciais: "Presidenciais CV 2026 (15 Nov • 6 Cand.)",
-  autarquicas: "Autárquicas Praia (9 Vereadores)"
+  legislativas: "Legislativas 2026",
+  presidenciais: "Presidenciais 2026",
+  autarquicas: "Autárquicas Praia"
 };
 
 function renderCabecalhoEKpis(st) {
-  document.getElementById("subtituloEleicao").textContent = st.tituloEleicao;
+  document.getElementById("subtituloEleicao").textContent = LABELS_ELEICOES[st.tipoEleicao] || st.tituloEleicao;
   document.getElementById("regraEleicaoTexto").textContent = st.regraEleicao;
 
   const sel = document.getElementById("seletorTipoEleicao");
   if (st.resumoEleicoes && st.resumoEleicoes.length > 0) {
     sel.innerHTML = st.resumoEleicoes
-      .map(e => `<option value="${e.chave}">${LABELS_ELEICOES[e.chave] || e.chave} — [${e.estado}]</option>`)
+      .map(e => `<option value="${e.chave}">${LABELS_ELEICOES[e.chave] || e.chave} (${e.estado})</option>`)
       .join("");
   }
   sel.value = st.tipoEleicao;
 
   const badge = document.getElementById("badgeEstado");
-  badge.textContent = st.estado === "Configurada" ? "Estado: Configurada (Aguarda CNE)" : `Estado: ${st.estado}`;
+  badge.textContent = st.estado === "Configurada" ? "Fechada" : st.estado;
   badge.className = "badge-estado";
   if (st.estado === "Configurada" || st.estado === "Criada") badge.classList.add("configurada");
   else if (st.estado === "Pausada") badge.classList.add("pausada");
