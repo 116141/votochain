@@ -40,6 +40,28 @@ async function handleApiRoute(req, res, urlObj) {
       return sendJson(res, 200, { ok: true, estado });
     }
 
+    if (req.method === "POST" && pathname === "/api/eleicao/criar") {
+      const body = await readJsonBody(req);
+      const estado = await blockchain.criarNovaEleicao(body);
+      return sendJson(res, 200, { ok: true, estado });
+    }
+
+    if (req.method === "POST" && pathname === "/api/eleicao/candidato") {
+      const body = await readJsonBody(req);
+      const estado = await blockchain.adicionarCandidatoEleicao(body);
+      return sendJson(res, 200, { ok: true, estado });
+    }
+
+    if (req.method === "POST" && pathname === "/api/eleicao/sortear") {
+      const estado = await blockchain.sortearOrdemBoletim();
+      return sendJson(res, 200, { ok: true, estado });
+    }
+
+    if (req.method === "POST" && pathname === "/api/eleicao/selar") {
+      const resSel = await blockchain.selarConfiguracaoBoletim();
+      return sendJson(res, 200, { ok: true, ...resSel });
+    }
+
     if (req.method === "POST" && pathname === "/api/votar") {
       const { credencial, candidatoId } = await readJsonBody(req);
       if (!credencial || !candidatoId) {

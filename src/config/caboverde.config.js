@@ -9,6 +9,15 @@
  * estritamente fictícios para demonstração experimental (sem valor eleitoral vinculativo).
  */
 
+const PARTIDOS_CABO_VERDE = [
+  { sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", logo: "/img/paicv.png" },
+  { sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", logo: "/img/mpd.png" },
+  { sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", logo: "/img/ucid.png" },
+  { sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#EA580C", logo: "/img/pts.png" },
+  { sigla: "PP", nome: "Partido Popular", cor: "#0284C7", logo: "/img/pp.png" },
+  { sigla: "INDEP", nome: "Candidatura Independente", cor: "#0F172A", logo: "/img/indep.svg" }
+];
+
 const CIRCULOS_CABO_VERDE = [
   { id: 1, codigo: "SS", nome: "Santiago Sul", tipo: "Nacional", mandatos: 19, concelhos: "Praia, São Domingos, Ribeira Grande de Santiago" },
   { id: 2, codigo: "SN", nome: "Santiago Norte", tipo: "Nacional", mandatos: 14, concelhos: "Santa Catarina, Santa Cruz, Tarrafal, São Miguel, São Lourenço dos Órgãos, São Salvador do Mundo" },
@@ -100,6 +109,7 @@ function gerarCadernoExperimentalDGAPE() {
 }
 
 module.exports = {
+  PARTIDOS_CABO_VERDE,
   CIRCULOS_CABO_VERDE,
   TIPOS_ELEICAO,
   ESTADOS_ELEICAO,

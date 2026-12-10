@@ -10,6 +10,7 @@
 const crypto = require("crypto");
 const hre = require("hardhat");
 const {
+  PARTIDOS_CABO_VERDE,
   CIRCULOS_CABO_VERDE,
   TIPOS_ELEICAO,
   ESTADOS_ELEICAO,
@@ -50,8 +51,22 @@ function registarLog(inst, ator, acao, gas, txHash) {
   });
 }
 
-async function criarInstanciaEleicao(tipoChave) {
-  const configEleicao = TIPOS_ELEICAO[tipoChave];
+async function criarInstanciaEleicao(tipoChave, opcoesCustom = null) {
+  const isCustom = Boolean(opcoesCustom);
+  const tipoRegra = isCustom ? opcoesCustom.tipoRegra : tipoChave;
+  const baseCfg = TIPOS_ELEICAO[tipoRegra] || TIPOS_ELEICAO.legislativas;
+  const configEleicao = isCustom
+    ? {
+        id: Math.floor(20260000 + Math.random() * 90000),
+        chave: tipoChave,
+        tipoRegra,
+        titulo: opcoesCustom.nome,
+        regra: baseCfg.regra,
+        pesosDemo: null,
+        candidatos: [] // Nasce vazia no estado Criada para a CNE associar candidatos!
+      }
+    : { ...baseCfg, tipoRegra, candidatos: baseCfg.candidatos.map(c => ({ ...c })) };
+
   const chaveMestre = crypto.randomBytes(32);
   const shares = shamirSplit(chaveMestre, 3, 2);
 
@@ -90,6 +105,7 @@ async function criarInstanciaEleicao(tipoChave) {
 
   const inst = {
     tipoChave,
+    tipoRegra,
     configEleicao,
     votoChain: null,
     guardioesMeta,
@@ -106,7 +122,7 @@ async function criarInstanciaEleicao(tipoChave) {
   inst.votoChain = await Factory.deploy(configEleicao.id, configEleicao.titulo);
   await inst.votoChain.waitForDeployment();
   const depRec = await inst.votoChain.deploymentTransaction().wait();
-  registarLog(inst, "CNE", `Deploy VotoChainCore (${tipoChave})`, depRec.gasUsed, depRec.hash);
+  registarLog(inst, "CNE", `Deploy VotoChainCore (${configEleicao.titulo})`, depRec.gasUsed, depRec.hash);
 
   const txDgape = await inst.votoChain.connect(contaCNE).definirDGAPE(await contaDGAPE.getAddress());
   const recDgape = await txDgape.wait();
@@ -118,11 +134,13 @@ async function criarInstanciaEleicao(tipoChave) {
   const recGuard = await txGuard.wait();
   registarLog(inst, "CNE", "configurarGuardioes(3 guardiões, quórum 2-de-3)", recGuard.gasUsed, recGuard.hash);
 
-  const nomes = configEleicao.candidatos.map(c => `${c.sigla} — ${c.nome}`);
-  const lemas = configEleicao.candidatos.map(c => c.lema);
-  const txConf = await inst.votoChain.connect(contaCNE).configurarCandidatos(nomes, lemas);
-  const recConf = await txConf.wait();
-  registarLog(inst, "CNE", `configurarCandidatos(${nomes.length} opções)`, recConf.gasUsed, recConf.hash);
+  if (!isCustom && configEleicao.candidatos.length > 0) {
+    const nomes = configEleicao.candidatos.map(c => `${c.sigla} — ${c.nome}`);
+    const lemas = configEleicao.candidatos.map(c => c.lema);
+    const txConf = await inst.votoChain.connect(contaCNE).configurarCandidatos(nomes, lemas);
+    const recConf = await txConf.wait();
+    registarLog(inst, "CNE", `configurarCandidatos(${nomes.length} opções)`, recConf.gasUsed, recConf.hash);
+  }
 
   inst.cadernoDGAPE = gerarCadernoExperimentalDGAPE().map(item => {
     const { credencialHash, nullifierHash } = gerarCreds(item.codigo, configEleicao.id);
@@ -142,7 +160,6 @@ async function criarInstanciaEleicao(tipoChave) {
     recLote.hash
   );
 
-  // IMPORTANTE: Fica no estado `Configurada`! Só a CNE decide qual eleição abrir.
   instancias[tipoChave] = inst;
   return inst;
 }
@@ -174,19 +191,104 @@ async function selecionarEleicao(tipoChave) {
 }
 
 async function reiniciarEleicaoAtual(tipoChave) {
-  const alvo = TIPOS_ELEICAO[tipoChave] ? tipoChave : tipoSelecionado;
-  await criarInstanciaEleicao(alvo);
+  const alvo = instancias[tipoChave] ? tipoChave : tipoSelecionado;
+  if (TIPOS_ELEICAO[alvo]) {
+    await criarInstanciaEleicao(alvo);
+  } else {
+    const antiga = instancias[alvo];
+    await criarInstanciaEleicao(alvo, { nome: antiga.configEleicao.titulo, tipoRegra: antiga.tipoRegra });
+  }
   tipoSelecionado = alvo;
   return obterEstadoCompleto();
 }
 
+async function criarNovaEleicao({ nome, tipoRegra }) {
+  const cleanNome = String(nome || "").trim();
+  if (!cleanNome) throw new Error("Indique o nome da nova eleição.");
+  const regra = ["legislativas", "presidenciais", "autarquicas"].includes(tipoRegra) ? tipoRegra : "legislativas";
+  const chave = `custom_${Date.now()}`;
+  await criarInstanciaEleicao(chave, { nome: cleanNome, tipoRegra: regra });
+  tipoSelecionado = chave;
+  return obterEstadoCompleto();
+}
+
+async function adicionarCandidatoEleicao({ partidoSigla, nomeCandidato, lema }) {
+  const inst = getAtual();
+  const estadoIdx = Number(await inst.votoChain.estadoAtual());
+  if (estadoIdx !== 0) {
+    throw new Error("O boletim desta eleição já foi selado (imutável — RF02). Crie uma nova eleição para adicionar candidatos.");
+  }
+  const cleanNome = String(nomeCandidato || "").trim();
+  if (!cleanNome) throw new Error("Indique o nome do candidato ou cabeça de lista.");
+
+  const partido = PARTIDOS_CABO_VERDE.find(p => p.sigla === partidoSigla) || PARTIDOS_CABO_VERDE[PARTIDOS_CABO_VERDE.length - 1];
+  const novoId = inst.configEleicao.candidatos.length + 1;
+  inst.configEleicao.candidatos.push({
+    id: novoId,
+    sigla: partido.sigla,
+    partidoNome: partido.nome,
+    nome: `${cleanNome} (${partido.sigla === "INDEP" ? "Independente" : partido.sigla})`,
+    cor: partido.cor,
+    logo: partido.logo,
+    lema: String(lema || "").trim() || `${partido.nome} — Candidatura admitida`
+  });
+  return obterEstadoCompleto();
+}
+
+async function sortearOrdemBoletim() {
+  const inst = getAtual();
+  const estadoIdx = Number(await inst.votoChain.estadoAtual());
+  if (estadoIdx !== 0) throw new Error("O sorteio só pode ser executado antes de selar o boletim.");
+  if (inst.configEleicao.candidatos.length < 2) throw new Error("Adicione pelo menos 2 candidatos antes de sortear.");
+
+  const arr = inst.configEleicao.candidatos;
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  arr.forEach((c, idx) => (c.id = idx + 1));
+  registarLog(inst, "CNE / TC", `Sorteio público da ordem do boletim (${arr.length} candidaturas)`, 0, "Off-chain");
+  return obterEstadoCompleto();
+}
+
+async function selarConfiguracaoBoletim() {
+  const inst = getAtual();
+  const estadoIdx = Number(await inst.votoChain.estadoAtual());
+  if (estadoIdx !== 0) throw new Error("Esta eleição já tem o boletim selado.");
+  if (inst.configEleicao.candidatos.length < 2) {
+    throw new Error("Associe pelo menos 2 candidatos/partidos antes de selar o boletim.");
+  }
+
+  // Inclui automaticamente Voto em Branco conforme o Código Eleitoral
+  const temBranco = inst.configEleicao.candidatos.some(c => c.sigla === "BRANCO");
+  if (!temBranco) {
+    inst.configEleicao.candidatos.push({
+      id: inst.configEleicao.candidatos.length + 1,
+      sigla: "BRANCO",
+      nome: "Voto em Branco",
+      cor: "#64748B",
+      logo: "/img/branco.svg",
+      lema: "Expressão democrática prevista no Código Eleitoral"
+    });
+  }
+
+  const nomes = inst.configEleicao.candidatos.map(c => `${c.sigla} — ${c.nome}`);
+  const lemas = inst.configEleicao.candidatos.map(c => c.lema);
+  const txConf = await inst.votoChain.connect(contaCNE).configurarCandidatos(nomes, lemas);
+  const recConf = await txConf.wait();
+  registarLog(inst, "CNE", `configurarCandidatos(${nomes.length} opções) — Boletim selado (RF02)`, recConf.gasUsed, recConf.hash);
+  return { gasUsed: Number(recConf.gasUsed), estado: await obterEstadoCompleto() };
+}
+
 async function obterResumoTodasEleicoes() {
   const lista = [];
-  for (const chave of CHAVES_ELEICOES) {
+  for (const chave of Object.keys(instancias)) {
     const inst = instancias[chave];
     const idx = Number(await inst.votoChain.estadoAtual());
     lista.push({
       chave,
+      titulo: inst.configEleicao.titulo,
+      tipoRegra: inst.tipoRegra,
       estado: ESTADOS_ELEICAO[idx],
       boletins: Number(await inst.votoChain.totalBoletinsRegistados())
     });
@@ -205,18 +307,25 @@ async function obterEstadoCompleto() {
   const aprovacoes = Number(await votoChain.totalAprovacoesDecifragem());
 
   const candidatos = [];
-  for (let i = 1; i <= totalCandidatos; i++) {
-    const c = await votoChain.candidatos(i);
-    const meta = configEleicao.candidatos[i - 1] || { sigla: `L${i}`, cor: "#1D4ED8", logo: "/img/indep.svg", lema: "" };
-    candidatos.push({
-      id: Number(c.id),
-      sigla: meta.sigla,
-      nome: meta.nome,
-      cor: meta.cor,
-      logo: meta.logo || "/img/indep.svg",
-      lema: meta.lema,
-      totalVotos: Number(c.totalVotos)
-    });
+  if (totalCandidatos > 0) {
+    for (let i = 1; i <= totalCandidatos; i++) {
+      const c = await votoChain.candidatos(i);
+      const meta = configEleicao.candidatos[i - 1] || { sigla: `L${i}`, cor: "#1D4ED8", logo: "/img/indep.svg", lema: "" };
+      candidatos.push({
+        id: Number(c.id),
+        sigla: meta.sigla,
+        nome: meta.nome,
+        cor: meta.cor,
+        logo: meta.logo || "/img/indep.svg",
+        lema: meta.lema,
+        totalVotos: Number(c.totalVotos)
+      });
+    }
+  } else {
+    // Estado Criada: devolve candidatos ainda em preparação antes da selagem on-chain
+    for (const meta of configEleicao.candidatos) {
+      candidatos.push({ ...meta, totalVotos: 0 });
+    }
   }
 
   const participacaoPorCirculo = {};
@@ -253,11 +362,13 @@ async function obterEstadoCompleto() {
   return {
     contrato: await votoChain.getAddress(),
     tipoEleicao: inst.tipoChave,
+    tipoRegra: inst.tipoRegra,
     tituloEleicao: configEleicao.titulo,
     regraEleicao: configEleicao.regra,
     electionId: configEleicao.id,
     estado: ESTADOS_ELEICAO[estadoIdx],
     estadoIdx,
+    partidosCatalogo: PARTIDOS_CABO_VERDE,
     resumoEleicoes: await obterResumoTodasEleicoes(),
     totalEleitores,
     totalBoletins,
@@ -392,7 +503,7 @@ async function registarEleitorDGAPE(credencial, circuloId) {
 }
 
 async function verificarOutraEleicaoAberta(chaveAtual) {
-  for (const chave of CHAVES_ELEICOES) {
+  for (const chave of Object.keys(instancias)) {
     if (chave === chaveAtual) continue;
     const estadoIdx = Number(await instancias[chave].votoChain.estadoAtual());
     if (ESTADOS_ELEICAO[estadoIdx] === "Aberta") {
@@ -467,7 +578,7 @@ async function executarApuramentoFinal() {
     await executarAcaoCNE("executar_mixnet");
   }
 
-  const { configEleicao, tipoChave } = inst;
+  const { configEleicao, tipoRegra } = inst;
   const numCand = configEleicao.candidatos.length;
   const contagensGlobais = Array(numCand).fill(0);
   const votosPorCirculo = {};
@@ -495,7 +606,7 @@ async function executarApuramentoFinal() {
   }));
 
   let analiseEleitoral = {};
-  if (tipoChave === "legislativas") {
+  if (tipoRegra === "legislativas") {
     const mandatosTotais = {};
     for (const c of configEleicao.candidatos) mandatosTotais[c.id] = 0;
 
@@ -539,7 +650,7 @@ async function executarApuramentoFinal() {
         })),
       detalhesCirculos
     };
-  } else if (tipoChave === "presidenciais") {
+  } else if (tipoRegra === "presidenciais") {
     analiseEleitoral = {
       metodo: "Maioria Absoluta (> 50% dos votos válidos — 1.ª / 2.ª Volta)",
       ...calcularResultadoPresidencial(listasResumo)
@@ -555,7 +666,8 @@ async function executarApuramentoFinal() {
 
   const evidenciaPayload = {
     electionId: configEleicao.id,
-    tipoEleicao: tipoChave,
+    tipoEleicao: inst.tipoChave,
+    tipoRegra,
     totalBoletins: total,
     contagensGlobais,
     hashProvaMixNet: inst.mixNetResultado ? inst.mixNetResultado.hashProvaMixNet : null,
@@ -625,6 +737,10 @@ module.exports = {
   inicializarEleicao,
   selecionarEleicao,
   reiniciarEleicaoAtual,
+  criarNovaEleicao,
+  adicionarCandidatoEleicao,
+  sortearOrdemBoletim,
+  selarConfiguracaoBoletim,
   obterEstadoCompleto,
   submeterVoto,
   simularLoteNacional,

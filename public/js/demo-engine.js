@@ -11,6 +11,15 @@ const SUPABASE_URL = "https://hmtvwlhhqxdfjiovjqge.supabase.co";
 const SUPABASE_KEY = "sb_publishable_cELLyiE5F6xoJLK2fQgWKg_4kSdLrO-";
 const SUPABASE_ROW_ID = "global_v2";
 
+const PARTIDOS_CV = [
+  { sigla: "PAICV", nome: "Partido Africano da Independência de Cabo Verde", cor: "#CA8A04", logo: "/img/paicv.png" },
+  { sigla: "MpD", nome: "Movimento para a Democracia", cor: "#047857", logo: "/img/mpd.png" },
+  { sigla: "UCID", nome: "União Cabo-verdiana Independente e Democrática", cor: "#1D4ED8", logo: "/img/ucid.png" },
+  { sigla: "PTS", nome: "Partido do Trabalho e Solidariedade", cor: "#EA580C", logo: "/img/pts.png" },
+  { sigla: "PP", nome: "Partido Popular", cor: "#0284C7", logo: "/img/pp.png" },
+  { sigla: "INDEP", nome: "Candidatura Independente", cor: "#0F172A", logo: "/img/indep.svg" }
+];
+
 const CIRCULOS_CV = [
   { id: 1, codigo: "SS", nome: "Santiago Sul", tipo: "Nacional", mandatos: 19 },
   { id: 2, codigo: "SN", nome: "Santiago Norte", tipo: "Nacional", mandatos: 14 },
@@ -199,13 +208,21 @@ function gerarCaderno() {
   return base;
 }
 
-function criarInstancia(chave) {
-  const cfg = TIPOS_ELEICAO[chave];
+function criarInstancia(chave, customOpts = null) {
+  const isCustom = Boolean(customOpts);
+  const tipoRegra = isCustom ? customOpts.tipoRegra : chave;
+  const baseCfg = TIPOS_ELEICAO[tipoRegra] || TIPOS_ELEICAO.legislativas;
   const secret = randBytes(32);
   const shares = shamirSplit(secret, 3, 2);
   return {
     tipoChave: chave,
-    estadoIdx: 1, // Configurada (aguarda abertura pela CNE)
+    tipoRegra,
+    tituloCustom: isCustom ? customOpts.nome : baseCfg.titulo,
+    regraCustom: baseCfg.regra,
+    contratoCustom: isCustom ? "0x" + toHex(randBytes(20)) : baseCfg.contrato,
+    electionIdCustom: isCustom ? Math.floor(20260000 + Math.random() * 90000) : baseCfg.id,
+    candidatosCustom: isCustom ? [] : baseCfg.candidatos.map(c => ({ ...c })),
+    estadoIdx: isCustom ? 0 : 1, // Custom nasce em Criada (0); padrão nasce em Configurada (1)
     chaveHex: toHex(secret),
     caderno: gerarCaderno(),
     boletins: [],
@@ -221,7 +238,7 @@ function criarInstancia(chave) {
     ultimoFluxoVoto: null,
     logs: [
       { hora: new Date().toLocaleTimeString("pt-PT"), ator: "DGAPE", acao: "registarCredenciaisComCirculosEmLote(31 eleitores — 13 círculos)", gas: 1124580, txHash: "0x" + toHex(randBytes(32)) },
-      { hora: new Date().toLocaleTimeString("pt-PT"), ator: "CNE", acao: `Deploy VotoChainCore (${chave})`, gas: 5043752, txHash: "0x" + toHex(randBytes(32)) }
+      { hora: new Date().toLocaleTimeString("pt-PT"), ator: "CNE", acao: `Deploy VotoChainCore (${isCustom ? customOpts.nome : chave})`, gas: 5043752, txHash: "0x" + toHex(randBytes(32)) }
     ]
   };
 }
@@ -295,8 +312,23 @@ function getSelecionada() {
   return db && db.instancias[selecionadaLocal] ? selecionadaLocal : "legislativas";
 }
 
+function getInstCfg(inst) {
+  const regra = inst.tipoRegra || (TIPOS_ELEICAO[inst.tipoChave] ? inst.tipoChave : "legislativas");
+  const base = TIPOS_ELEICAO[regra] || TIPOS_ELEICAO.legislativas;
+  return {
+    id: inst.electionIdCustom || base.id,
+    chave: inst.tipoChave,
+    tipoRegra: regra,
+    titulo: inst.tituloCustom || base.titulo,
+    regra: inst.regraCustom || base.regra,
+    contrato: inst.contratoCustom || base.contrato,
+    pesosDemo: inst.candidatosCustom ? null : base.pesosDemo,
+    candidatos: inst.candidatosCustom || base.candidatos
+  };
+}
+
 function buildEstado(inst) {
-  const cfg = TIPOS_ELEICAO[inst.tipoChave];
+  const cfg = getInstCfg(inst);
   const partMap = {};
   for (const c of CIRCULOS_CV) {
     partMap[c.id] = {
@@ -309,16 +341,24 @@ function buildEstado(inst) {
   return {
     contrato: cfg.contrato,
     tipoEleicao: inst.tipoChave,
+    tipoRegra: cfg.tipoRegra,
     tituloEleicao: cfg.titulo,
     regraEleicao: cfg.regra,
     electionId: cfg.id,
     estado: ESTADOS[inst.estadoIdx],
     estadoIdx: inst.estadoIdx,
-    resumoEleicoes: ["legislativas", "presidenciais", "autarquicas"].map(k => ({
-      chave: k,
-      estado: ESTADOS[db.instancias[k].estadoIdx],
-      boletins: db.instancias[k].boletins.length
-    })),
+    partidosCatalogo: PARTIDOS_CV,
+    resumoEleicoes: Object.keys(db.instancias).map(k => {
+      const ik = db.instancias[k];
+      const ck = getInstCfg(ik);
+      return {
+        chave: k,
+        titulo: ck.titulo,
+        tipoRegra: ck.tipoRegra,
+        estado: ESTADOS[ik.estadoIdx],
+        boletins: ik.boletins.length
+      };
+    }),
     totalEleitores: inst.caderno.length,
     totalBoletins: inst.boletins.length,
     contas: { cne: CONTAS.cne, dgape: CONTAS.dgape, relay: CONTAS.relay },
@@ -372,17 +412,108 @@ export const demoEngine = {
 
   async reiniciarEleicao(tipo) {
     await syncPull();
-    const alvo = TIPOS_ELEICAO[tipo] ? tipo : getSelecionada();
-    db.instancias[alvo] = criarInstancia(alvo);
+    const alvo = db.instancias[tipo] ? tipo : getSelecionada();
+    if (TIPOS_ELEICAO[alvo]) {
+      db.instancias[alvo] = criarInstancia(alvo);
+    } else {
+      const old = db.instancias[alvo];
+      const cfg = getInstCfg(old);
+      db.instancias[alvo] = criarInstancia(alvo, { nome: cfg.titulo, tipoRegra: cfg.tipoRegra });
+    }
     selecionadaLocal = alvo;
     await syncPush();
     return { ok: true, estado: buildEstado(db.instancias[alvo]) };
   },
 
+  async criarEleicao({ nome, tipoRegra }) {
+    await syncPull();
+    const cleanNome = String(nome || "").trim();
+    if (!cleanNome) throw new Error("Indique o nome da nova eleição.");
+    const regra = ["legislativas", "presidenciais", "autarquicas"].includes(tipoRegra) ? tipoRegra : "legislativas";
+    const chave = `custom_${Date.now()}`;
+    db.instancias[chave] = criarInstancia(chave, { nome: cleanNome, tipoRegra: regra });
+    selecionadaLocal = chave;
+    await syncPush();
+    return { ok: true, estado: buildEstado(db.instancias[chave]) };
+  },
+
+  async adicionarCandidato({ partidoSigla, nomeCandidato, lema }) {
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
+    if (inst.estadoIdx !== 0) {
+      throw new Error("O boletim desta eleição já foi selado (imutável — RF02). Crie uma nova eleição para adicionar candidatos.");
+    }
+    const cleanNome = String(nomeCandidato || "").trim();
+    if (!cleanNome) throw new Error("Indique o nome do candidato ou cabeça de lista.");
+    const partido = PARTIDOS_CV.find(p => p.sigla === partidoSigla) || PARTIDOS_CV[PARTIDOS_CV.length - 1];
+    if (!inst.candidatosCustom) inst.candidatosCustom = [];
+    inst.candidatosCustom.push({
+      id: inst.candidatosCustom.length + 1,
+      sigla: partido.sigla,
+      nome: `${cleanNome} (${partido.sigla === "INDEP" ? "Independente" : partido.sigla})`,
+      cor: partido.cor,
+      logo: partido.logo,
+      lema: String(lema || "").trim() || `${partido.nome} — Candidatura admitida`
+    });
+    await syncPush();
+    return { ok: true, estado: buildEstado(inst) };
+  },
+
+  async sortearBoletim() {
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
+    if (inst.estadoIdx !== 0) throw new Error("O sorteio só pode ser feito antes de selar o boletim.");
+    const arr = inst.candidatosCustom || [];
+    if (arr.length < 2) throw new Error("Adicione pelo menos 2 candidatos antes de sortear.");
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    arr.forEach((c, idx) => (c.id = idx + 1));
+    inst.logs.unshift({
+      hora: new Date().toLocaleTimeString("pt-PT"),
+      ator: "CNE / TC",
+      acao: `Sorteio público da ordem do boletim (${arr.length} candidaturas)`,
+      gas: 0,
+      txHash: "Off-chain"
+    });
+    await syncPush();
+    return { ok: true, estado: buildEstado(inst) };
+  },
+
+  async selarBoletim() {
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
+    if (inst.estadoIdx !== 0) throw new Error("Esta eleição já tem o boletim selado.");
+    const arr = inst.candidatosCustom || [];
+    if (arr.length < 2) throw new Error("Associe pelo menos 2 candidatos antes de selar o boletim.");
+    if (!arr.some(c => c.sigla === "BRANCO")) {
+      arr.push({
+        id: arr.length + 1,
+        sigla: "BRANCO",
+        nome: "Voto em Branco",
+        cor: "#64748B",
+        logo: "/img/branco.svg",
+        lema: "Expressão democrática prevista no Código Eleitoral"
+      });
+    }
+    inst.estadoIdx = 1; // Configurada (boletim selado e imutável - RF02)
+    const gasUsed = 285410;
+    inst.logs.unshift({
+      hora: new Date().toLocaleTimeString("pt-PT"),
+      ator: "CNE",
+      acao: `configurarCandidatos(${arr.length} opções) — Boletim selado (RF02)`,
+      gas: gasUsed,
+      txHash: "0x" + toHex(randBytes(32))
+    });
+    await syncPush();
+    return { ok: true, gasUsed, estado: buildEstado(inst) };
+  },
+
   async votar(credencial, candidatoId) {
     await syncPull();
     const inst = db.instancias[getSelecionada()];
-    const cfg = TIPOS_ELEICAO[inst.tipoChave];
+    const cfg = getInstCfg(inst);
     if (ESTADOS[inst.estadoIdx] !== "Aberta") throw new Error("Operação não permitida: a eleição não está aberta.");
 
     const clean = String(credencial || "").trim().toUpperCase();
@@ -446,7 +577,7 @@ export const demoEngine = {
   async simularLote() {
     await syncPull();
     const inst = db.instancias[getSelecionada()];
-    const cfg = TIPOS_ELEICAO[inst.tipoChave];
+    const cfg = getInstCfg(inst);
     const pendentes = inst.caderno.filter(c => !c.jaVotou);
     const maxLote = Math.min(18, pendentes.length);
     if (maxLote === 0) throw new Error("Todas as credenciais do caderno já votaram.");
@@ -454,8 +585,9 @@ export const demoEngine = {
     for (let i = 0; i < maxLote; i++) {
       const r = Math.random();
       let acc = 0, esc = 1;
+      const pesos = cfg.pesosDemo || Array(cfg.candidatos.length).fill(1 / cfg.candidatos.length);
       for (let k = 0; k < cfg.candidatos.length; k++) {
-        acc += cfg.pesosDemo[k] || 0.1;
+        acc += pesos[k] || 0.1;
         if (r <= acc) { esc = k + 1; break; }
       }
       const res = await this.votar(pendentes[i].codigo, esc);
@@ -491,7 +623,7 @@ export const demoEngine = {
     if (acao === "abrir" || acao === "retomar") {
       for (const k of Object.keys(db.instancias)) {
         if (k !== inst.tipoChave && ESTADOS[db.instancias[k].estadoIdx] === "Aberta") {
-          throw new Error(`Já existe uma eleição aberta (${TIPOS_ELEICAO[k].titulo}). Pause ou encerre-a primeiro.`);
+          throw new Error(`Já existe uma eleição aberta (${getInstCfg(db.instancias[k]).titulo}). Pause ou encerre-a primeiro.`);
         }
       }
     }
@@ -548,7 +680,7 @@ export const demoEngine = {
   async apurarFinal() {
     await syncPull();
     const inst = db.instancias[getSelecionada()];
-    const cfg = TIPOS_ELEICAO[inst.tipoChave];
+    const cfg = getInstCfg(inst);
     const aprovados = inst.guardioes.filter(g => g.submetido);
     if (aprovados.length < 2) throw new Error("Quórum Shamir (2-de-3) ainda não atingido.");
     if (!inst.mixNet.executada && inst.boletins.length > 0) await this.acaoCNE("executar_mixnet");
@@ -575,7 +707,7 @@ export const demoEngine = {
     }));
 
     let analiseEleitoral = {};
-    if (inst.tipoChave === "legislativas") {
+    if (cfg.tipoRegra === "legislativas") {
       const totMand = {};
       cfg.candidatos.forEach(c => (totMand[c.id] = 0));
       const detalhesCirculos = CIRCULOS_CV.map(cir => {
@@ -596,7 +728,7 @@ export const demoEngine = {
         })),
         detalhesCirculos
       };
-    } else if (inst.tipoChave === "presidenciais") {
+    } else if (cfg.tipoRegra === "presidenciais") {
       const val = listasResumo.filter(l => l.sigla !== "BRANCO");
       const totVal = val.reduce((a, l) => a + l.votos, 0);
       const ord = [...val].sort((a, b) => b.votos - a.votos);

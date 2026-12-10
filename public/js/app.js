@@ -216,6 +216,61 @@ function bindEvents() {
     }
   });
 
+  // Registo de novas eleições e associação de partidos/candidatos (CNE)
+  document.getElementById("btnCriarEleicao").addEventListener("click", async () => {
+    const nome = document.getElementById("novaEleicaoNome").value.trim();
+    const tipoRegra = document.getElementById("novaEleicaoTipo").value;
+    const msg = document.getElementById("msgCriarEleicao");
+    msg.innerHTML = "";
+    try {
+      const res = await api.criarEleicao(nome, tipoRegra);
+      document.getElementById("novaEleicaoNome").value = "";
+      msg.innerHTML = `<div class="msg-ok">Eleição criada no estado Criada! Associe agora os partidos/candidatos ao lado.</div>`;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
+
+  document.getElementById("btnAddCandidato").addEventListener("click", async () => {
+    const partido = document.getElementById("selPartidoCandidato").value;
+    const nomeCand = document.getElementById("inputNomeCandidato").value.trim();
+    const msg = document.getElementById("msgCandidatoCNE");
+    msg.innerHTML = "";
+    try {
+      const res = await api.adicionarCandidato(partido, nomeCand, "");
+      document.getElementById("inputNomeCandidato").value = "";
+      msg.innerHTML = `<div class="msg-ok">Candidatura associada à eleição!</div>`;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
+
+  document.getElementById("btnSortearBoletim").addEventListener("click", async () => {
+    const msg = document.getElementById("msgCandidatoCNE");
+    msg.innerHTML = "";
+    try {
+      const res = await api.sortearBoletim();
+      msg.innerHTML = `<div class="msg-ok">Ordem do boletim sorteada aleatoriamente (CNE / Tribunal Constitucional)!</div>`;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
+
+  document.getElementById("btnSelarBoletim").addEventListener("click", async () => {
+    const msg = document.getElementById("msgCandidatoCNE");
+    msg.innerHTML = "";
+    try {
+      const res = await api.selarBoletim();
+      msg.innerHTML = `<div class="msg-ok">Boletim selado on-chain (${res.gasUsed.toLocaleString("pt-PT")} gas) — Estado: Configurada (pronta a abrir)!</div>`;
+      renderEstadoGlobal(res.estado);
+    } catch (err) {
+      msg.innerHTML = `<div class="msg-err">${err.message}</div>`;
+    }
+  });
+
   // Portal CNE (delegação de ações)
   document.getElementById("portal-cne").addEventListener("click", async (e) => {
     const btnAcao = e.target.closest("[data-cne-acao]");

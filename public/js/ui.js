@@ -38,13 +38,16 @@ function renderCabecalhoEKpis(st) {
   const sel = document.getElementById("seletorTipoEleicao");
   if (st.resumoEleicoes && st.resumoEleicoes.length > 0) {
     sel.innerHTML = st.resumoEleicoes
-      .map(e => `<option value="${e.chave}">${LABELS_ELEICOES[e.chave] || e.chave} (${e.estado})</option>`)
+      .map(e => {
+        const lbl = LABELS_ELEICOES[e.chave] || e.titulo || e.chave;
+        return `<option value="${e.chave}">${lbl} (${e.estado})</option>`;
+      })
       .join("");
   }
   sel.value = st.tipoEleicao;
 
   const badge = document.getElementById("badgeEstado");
-  badge.textContent = st.estado === "Configurada" ? "Fechada" : st.estado;
+  badge.textContent = st.estado === "Criada" ? "Em Configuração" : st.estado === "Configurada" ? "Fechada" : st.estado;
   badge.className = "badge-estado";
   if (st.estado === "Configurada" || st.estado === "Criada") badge.classList.add("configurada");
   else if (st.estado === "Pausada") badge.classList.add("pausada");
@@ -69,18 +72,21 @@ function renderPortalEleitor(st) {
     .join("");
 
   const atualChecked = document.querySelector('input[name="votoOpcao"]:checked')?.value || "1";
-  document.getElementById("listaOpcoesBoletim").innerHTML = st.candidatos
-    .map(c => `
-      <label class="ballot-option">
-        <input type="radio" name="votoOpcao" value="${c.id}" ${String(c.id) === String(atualChecked) ? "checked" : ""} />
-        <img src="${c.logo || "/img/indep.svg"}" alt="Emblema ${c.sigla}" class="party-logo" />
-        <div>
-          <strong>${c.sigla} — ${c.nome}</strong>
-          <div class="hint-text">${c.lema}</div>
-        </div>
-      </label>
-    `)
-    .join("");
+  document.getElementById("listaOpcoesBoletim").innerHTML =
+    st.candidatos.length === 0
+      ? `<p class="hint-text">Ainda não existem candidaturas associadas a esta eleição. Adicione candidatos no painel CNE.</p>`
+      : st.candidatos
+          .map(c => `
+            <label class="ballot-option">
+              <input type="radio" name="votoOpcao" value="${c.id}" ${String(c.id) === String(atualChecked) ? "checked" : ""} />
+              <img src="${c.logo || "/img/indep.svg"}" alt="Emblema ${c.sigla}" class="party-logo" />
+              <div>
+                <strong>${c.sigla} — ${c.nome}</strong>
+                <div class="hint-text">${c.lema}</div>
+              </div>
+            </label>
+          `)
+          .join("");
 
   const aberta = st.estado === "Aberta";
   document.getElementById("btnVotar").disabled = !aberta;
@@ -146,6 +152,33 @@ function renderPortalDGAPE(st) {
 }
 
 function renderPortalCNE(st) {
+  // Catálogo de partidos e gestão de candidaturas (apenas no estado Criada)
+  const selPart = document.getElementById("selPartidoCandidato");
+  if (selPart && selPart.options.length === 0 && st.partidosCatalogo) {
+    selPart.innerHTML = st.partidosCatalogo
+      .map(p => `<option value="${p.sigla}">${p.sigla} — ${p.nome}</option>`)
+      .join("");
+  }
+
+  const emCriacao = st.estado === "Criada";
+  document.getElementById("formCandidaturasBox").classList.toggle("hidden", !emCriacao);
+  document.getElementById("avisoBoletimSelado").classList.toggle("hidden", emCriacao);
+  document.getElementById("btnSortearBoletim").disabled = !emCriacao || st.candidatos.length < 2;
+  document.getElementById("btnSelarBoletim").disabled = !emCriacao || st.candidatos.length < 2;
+
+  document.getElementById("listaCandidatosCNE").innerHTML =
+    st.candidatos.length === 0
+      ? `<p class="hint-text">Nenhuma candidatura adicionada ainda (adicione pelo menos 2 para selar o boletim).</p>`
+      : st.candidatos
+          .map((c, idx) => `
+            <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:0.86rem;">
+              <strong>#${idx + 1}</strong>
+              <img src="${c.logo || "/img/indep.svg"}" alt="${c.sigla}" class="party-logo-sm" />
+              <span><strong>${c.sigla}</strong> — ${c.nome}</span>
+            </div>
+          `)
+          .join("");
+
   document.getElementById("barraFSM").innerHTML = ESTADOS_FSM.map((nome, idx) => {
     let cls = "fsm-step";
     if (idx === st.estadoIdx) cls += " current";
@@ -282,12 +315,13 @@ function renderAfluenciaTempoReal(st) {
 }
 
 function renderResultadosOficiais(st) {
+  const regraEfetiva = st.tipoRegra || st.tipoEleicao;
   const tituloEl = document.getElementById("tituloResultadosOficiais");
   if (tituloEl) {
     tituloEl.textContent =
-      st.tipoEleicao === "presidenciais"
-        ? "Resultados Oficiais Apurados — Presidenciais (Maioria Absoluta)"
-        : "Resultados Oficiais Apurados & Método de d'Hondt";
+      regraEfetiva === "presidenciais"
+        ? "Resultados Oficiais — Presidenciais (Maioria Absoluta)"
+        : "Resultados Oficiais & Método de d'Hondt";
   }
 
   const resBox = document.getElementById("painelResultadosOficiais");
@@ -342,7 +376,7 @@ function renderResultadosOficiais(st) {
     `).join("")}
   `;
 
-  if (st.tipoEleicao === "legislativas" && rd.analiseEleitoral.mandatosTotaisPorLista) {
+  if (regraEfetiva === "legislativas" && rd.analiseEleitoral.mandatosTotaisPorLista) {
     html += `
       <h3>Atribuição de Deputados à Assembleia Nacional — Método de d'Hondt (13 Círculos)</h3>
       <div class="kpi-grid">
@@ -381,7 +415,7 @@ function renderResultadosOficiais(st) {
         </table>
       </div>
     `;
-  } else if (st.tipoEleicao === "presidenciais") {
+  } else if (regraEfetiva === "presidenciais") {
     html += `<div class="veredito-box"><strong>Veredito Presidencial (Código Eleitoral CV):</strong> ${rd.analiseEleitoral.resumo}</div>`;
   } else if (rd.analiseEleitoral.mandatosPorLista) {
     const distAut = Object.entries(rd.analiseEleitoral.mandatosPorLista)

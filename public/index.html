@@ -190,6 +190,52 @@
 
     <!-- PORTAL 3: CNE & GUARDIÕES -->
     <section id="portal-cne" class="portal-section hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Registar Nova Eleição (CNE)</h2>
+          <p class="desc">Crie uma eleição independente no estado <code>Criada</code> para associar candidatos e partidos.</p>
+
+          <label for="novaEleicaoNome">Nome da Eleição</label>
+          <input type="text" id="novaEleicaoNome" placeholder="Ex.: Autárquicas São Vicente 2028" />
+
+          <label for="novaEleicaoTipo">Tipo / Regra Eleitoral (Código Eleitoral CV)</label>
+          <select id="novaEleicaoTipo">
+            <option value="legislativas">Legislativas (Método de d'Hondt • 72 Deputados / 13 Círculos)</option>
+            <option value="presidenciais">Presidenciais (Maioria Absoluta &gt; 50% / 2.ª Volta)</option>
+            <option value="autarquicas">Autárquicas (Método de d'Hondt • 9 Vereadores)</option>
+          </select>
+
+          <button type="button" class="btn" id="btnCriarEleicao">Criar Eleição</button>
+          <div id="msgCriarEleicao" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>Associar Partidos &amp; Candidatos</h2>
+          <p class="desc" id="descCandidaturasCNE">Adicione candidaturas à eleição selecionada enquanto estiver em <code>Criada</code>.</p>
+
+          <div id="formCandidaturasBox">
+            <label for="selPartidoCandidato">Partido / Força Política</label>
+            <select id="selPartidoCandidato"></select>
+
+            <label for="inputNomeCandidato">Nome do Candidato / Cabeça de Lista</label>
+            <input type="text" id="inputNomeCandidato" placeholder="Ex.: Nome do candidato ou cabeça de lista" />
+
+            <div class="btn-row">
+              <button type="button" class="btn" id="btnAddCandidato">Adicionar à Eleição</button>
+              <button type="button" class="btn btn-secondary" id="btnSortearBoletim">Sortear Ordem do Boletim</button>
+              <button type="button" class="btn btn-success" id="btnSelarBoletim">Selar Boletim (Configurada)</button>
+            </div>
+          </div>
+
+          <div id="avisoBoletimSelado" class="veredito-box hidden">
+            <strong>Boletim selado (RF02):</strong> A lista de candidaturas desta eleição é imutável. Crie uma nova eleição ao lado para configurar outro boletim.
+          </div>
+
+          <div id="listaCandidatosCNE" class="mt-12"></div>
+          <div id="msgCandidatoCNE" aria-live="polite"></div>
+        </div>
+      </div>
+
       <div class="card">
         <h2>1. Ciclo de Vida da Eleição (CNE)</h2>
         <p class="desc">Conta CNE: <code id="contaCneTxt">0x...</code></p>

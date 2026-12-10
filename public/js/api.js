@@ -50,6 +50,20 @@ export const api = {
       () => request("/api/eleicao/reiniciar", { method: "POST", body: JSON.stringify({ tipo }) }),
       () => demoEngine.reiniciarEleicao(tipo)
     ),
+  criarEleicao: (nome, tipoRegra) =>
+    callOrFallback(
+      () => request("/api/eleicao/criar", { method: "POST", body: JSON.stringify({ nome, tipoRegra }) }),
+      () => demoEngine.criarEleicao({ nome, tipoRegra })
+    ),
+  adicionarCandidato: (partidoSigla, nomeCandidato, lema) =>
+    callOrFallback(
+      () => request("/api/eleicao/candidato", { method: "POST", body: JSON.stringify({ partidoSigla, nomeCandidato, lema }) }),
+      () => demoEngine.adicionarCandidato({ partidoSigla, nomeCandidato, lema })
+    ),
+  sortearBoletim: () =>
+    callOrFallback(() => request("/api/eleicao/sortear", { method: "POST", body: "{}" }), () => demoEngine.sortearBoletim()),
+  selarBoletim: () =>
+    callOrFallback(() => request("/api/eleicao/selar", { method: "POST", body: "{}" }), () => demoEngine.selarBoletim()),
   votar: (credencial, candidatoId) =>
     callOrFallback(
       () => request("/api/votar", { method: "POST", body: JSON.stringify({ credencial, candidatoId }) }),
