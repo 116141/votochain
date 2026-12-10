@@ -7,6 +7,9 @@
  */
 
 const STORAGE_KEY = "votochain_cv_v2_state";
+const SUPABASE_URL = "https://hmtvwlhhqxdfjiovjqge.supabase.co";
+const SUPABASE_KEY = "sb_publishable_cELLyiE5F6xoJLK2fQgWKg_4kSdLrO-";
+const SUPABASE_ROW_ID = "global_v2";
 
 const CIRCULOS_CV = [
   { id: 1, codigo: "SS", nome: "Santiago Sul", tipo: "Nacional", mandatos: 19 },
@@ -224,30 +227,72 @@ function criarInstancia(chave) {
 }
 
 let db = null;
+let selecionadaLocal = "legislativas";
 
-function loadDb() {
-  if (db) return db;
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      db = JSON.parse(saved);
-      return db;
-    }
-  } catch (_) {}
-  db = {
-    selecionada: "legislativas",
+function createFreshDb() {
+  return {
     instancias: {
       legislativas: criarInstancia("legislativas"),
       presidenciais: criarInstancia("presidenciais"),
       autarquicas: criarInstancia("autarquicas")
     }
   };
-  saveDb();
+}
+
+async function syncPull() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/votochain_sync?id=eq.${SUPABASE_ROW_ID}&select=state`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      cache: "no-store"
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (rows && rows.length > 0 && rows[0].state && rows[0].state.instancias) {
+        db = rows[0].state;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
+        return db;
+      }
+      // Primeira inicialização na nuvem
+      db = createFreshDb();
+      await syncPush();
+      return db;
+    }
+  } catch (_) {}
+
+  // Fallback offline (localStorage)
+  if (!db) {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) db = JSON.parse(saved);
+    } catch (_) {}
+    if (!db || !db.instancias) db = createFreshDb();
+  }
   return db;
 }
 
-function saveDb() {
+async function syncPush() {
+  if (!db) return;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/votochain_sync`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify({
+        id: SUPABASE_ROW_ID,
+        state: db,
+        updated_at: new Date().toISOString()
+      })
+    });
+  } catch (_) {}
+}
+
+function getSelecionada() {
+  return db && db.instancias[selecionadaLocal] ? selecionadaLocal : "legislativas";
 }
 
 function buildEstado(inst) {
@@ -314,30 +359,29 @@ function buildEstado(inst) {
 
 export const demoEngine = {
   async obterEstado() {
-    loadDb();
-    return buildEstado(db.instancias[db.selecionada]);
+    await syncPull();
+    return buildEstado(db.instancias[getSelecionada()]);
   },
 
   async selecionarEleicao(tipo) {
-    loadDb();
+    await syncPull();
     if (!db.instancias[tipo]) throw new Error("Tipo de eleição inválido.");
-    db.selecionada = tipo;
-    saveDb();
+    selecionadaLocal = tipo;
     return { ok: true, estado: buildEstado(db.instancias[tipo]) };
   },
 
   async reiniciarEleicao(tipo) {
-    loadDb();
-    const alvo = TIPOS_ELEICAO[tipo] ? tipo : db.selecionada;
+    await syncPull();
+    const alvo = TIPOS_ELEICAO[tipo] ? tipo : getSelecionada();
     db.instancias[alvo] = criarInstancia(alvo);
-    db.selecionada = alvo;
-    saveDb();
+    selecionadaLocal = alvo;
+    await syncPush();
     return { ok: true, estado: buildEstado(db.instancias[alvo]) };
   },
 
   async votar(credencial, candidatoId) {
-    loadDb();
-    const inst = db.instancias[db.selecionada];
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
     const cfg = TIPOS_ELEICAO[inst.tipoChave];
     if (ESTADOS[inst.estadoIdx] !== "Aberta") throw new Error("Operação não permitida: a eleição não está aberta.");
 
@@ -395,13 +439,13 @@ export const demoEngine = {
       },
       hora: new Date().toLocaleTimeString("pt-PT")
     };
-    saveDb();
+    await syncPush();
     return { ok: true, ...inst.ultimoFluxoVoto };
   },
 
   async simularLote() {
-    loadDb();
-    const inst = db.instancias[db.selecionada];
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
     const cfg = TIPOS_ELEICAO[inst.tipoChave];
     const pendentes = inst.caderno.filter(c => !c.jaVotou);
     const maxLote = Math.min(18, pendentes.length);
@@ -421,8 +465,8 @@ export const demoEngine = {
   },
 
   async registarDGAPE(credencial, circuloId) {
-    loadDb();
-    const inst = db.instancias[db.selecionada];
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
     if (inst.estadoIdx > 1) throw new Error("Registo de credenciais encerrado após abertura da eleição.");
     const clean = String(credencial || "").trim().toUpperCase();
     if (!clean) throw new Error("Código de credencial obrigatório.");
@@ -437,13 +481,13 @@ export const demoEngine = {
       gas: gasUsed,
       txHash: "0x" + toHex(randBytes(32))
     });
-    saveDb();
+    await syncPush();
     return { ok: true, gasUsed, estado: buildEstado(inst) };
   },
 
   async acaoCNE(acao) {
-    loadDb();
-    const inst = db.instancias[db.selecionada];
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
     if (acao === "abrir" || acao === "retomar") {
       for (const k of Object.keys(db.instancias)) {
         if (k !== inst.tipoChave && ESTADOS[db.instancias[k].estadoIdx] === "Aberta") {
@@ -477,13 +521,13 @@ export const demoEngine = {
       gas: gasUsed,
       txHash: "0x" + toHex(randBytes(32))
     });
-    saveDb();
+    await syncPush();
     return { ok: true, gasUsed, estado: buildEstado(inst) };
   },
 
   async aprovarGuardiao(guardiaoId) {
-    loadDb();
-    const inst = db.instancias[db.selecionada];
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
     const g = inst.guardioes.find(x => x.id === Number(guardiaoId));
     if (!g) throw new Error("Guardião não encontrado.");
     if (g.submetido) throw new Error("Guardião já aprovou.");
@@ -497,13 +541,13 @@ export const demoEngine = {
       gas: gasUsed,
       txHash: g.txHash
     });
-    saveDb();
+    await syncPush();
     return { ok: true, gasUsed, estado: buildEstado(inst) };
   },
 
   async apurarFinal() {
-    loadDb();
-    const inst = db.instancias[db.selecionada];
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
     const cfg = TIPOS_ELEICAO[inst.tipoChave];
     const aprovados = inst.guardioes.filter(g => g.submetido);
     if (aprovados.length < 2) throw new Error("Quórum Shamir (2-de-3) ainda não atingido.");
@@ -598,13 +642,13 @@ export const demoEngine = {
       gas: gasUsed,
       txHash: "0x" + toHex(randBytes(32))
     });
-    saveDb();
+    await syncPush();
     return { ok: true, gasUsed, estado: buildEstado(inst) };
   },
 
   async verificarRecibo(hashRaw) {
-    loadDb();
-    const inst = db.instancias[db.selecionada];
+    await syncPull();
+    const inst = db.instancias[getSelecionada()];
     const h = String(hashRaw || "").trim().toLowerCase();
     if (!h) throw new Error("Indique um hash de recibo para verificar.");
     for (let i = 0; i < inst.boletins.length; i++) {
@@ -627,8 +671,7 @@ export const demoEngine = {
   },
 
   gerarAtaJson() {
-    loadDb();
-    const st = buildEstado(db.instancias[db.selecionada]);
+    const st = buildEstado(db.instancias[getSelecionada()]);
     return JSON.stringify({
       cabecalho: "ATA ELEITORAL DIGITAL AUDITÁVEL — VOTOCHAIN (UNI-CV / FCT)",
       geradoEm: new Date().toISOString(),
